@@ -312,6 +312,28 @@ END$$
 
 DELIMITER ;
 
+-- allows a player to leave a team
+DROP PROCEDURE IF EXISTS PlayerLeavesTeam;
+DELIMITER $$
+
+CREATE PROCEDURE PlayerLeavesTeam(
+    IN UserIDIn INT
+) 
+BEGIN
+    DECLARE playerID INT;
+    
+    SELECT Player_ID INTO playerID
+    FROM Players
+    WHERE User_ID=UserIDIn;
+
+    UPDATE TeamMembership
+    SET DatePlayerLeft = CURRENT_DATE()
+    WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
+
+END$$
+
+DELIMITER ;
+
 
 -- ============================================================
 -- Esports Organization Database
