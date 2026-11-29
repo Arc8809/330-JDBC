@@ -1,3 +1,16 @@
+-- E-Sports Management System
+-- ISTE-330
+-- Fall 2026
+-- Group 3
+
+/*
+Agrawal, Anuj
+Cardenas, Anderson
+Mcternan, Colm
+Patton, Destiny
+Weil, Dan
+*/
+    
 DROP DATABASE IF EXISTS ESMS;
 CREATE DATABASE ESMS;
 USE ESMS;
