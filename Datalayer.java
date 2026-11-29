@@ -599,12 +599,30 @@ public class Datalayer {
 	    System.out.println("Then a user can select a tournament, get information on it, and choose whether to add one of their teams\n");
    }//tournament search
 
-
 	//
 	//~~~~~~~~~~~~~~~~~~~~ reports ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void gameSchedule() {
-		   System.out.println("Every game scheduled for the next month with the time, team, and opposing team\n");
+		//Every game scheduled with the time, team, and opposing team
+		try {
+			String query = "{CALL GetGameScheduleUser(?)}";
+			CallableStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,userID);
+
+			stmt.execute();
+			rs = stmt.getResultSet();
+
+			while(rs.next()) {
+				String date = rs.getString(1);
+				String hteam = rs.getString(2);
+				String ateam = rs.getString(3);
+				String game = rs.getString(4);
+				System.out.println(hteam+"-"+ateam);
+				System.out.println("Playing "+game+" on "+date+"\n");
+			}//while
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
 	}//gameSchedule
 
 	public void recentGamesTD() {
@@ -643,7 +661,7 @@ public class Datalayer {
 
 
 	//
-	//~~~~~~~~~~~~~~~~~~~~ create processes ~~~~~~~~~~~~~~~~~~~~
+	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void createTeam() {
 			System.out.println("Process to create a team\n");
@@ -653,8 +671,70 @@ public class Datalayer {
 			System.out.println("Process to create a tournament\n");
 	}//createtournament
 
+	public void joinTeam(String newTeam) {
+		//player switches their team
+		System.out.println("Are you sure you would like to change teams from "+getPlayerTeam()+" to "+newTeam+"?");
+		System.out.println("[Yes]");
+		System.out.println("[No]");
+		String userInput = GetInput.readLine();
+
+		switch(userInput.toLowerCase()) {
+			case "yes":
+			case "y":
+				//join the team
+				try {
+					String query = "{CALL PlayerJoinsTeam(?,?)}";
+					CallableStatement stmt = conn.prepareCall(query);
+					stmt.setInt(1,userID);
+					stmt.setString(2,newTeam);
+
+					stmt.execute();
+				} catch(SQLException e) {
+					e.printStackTrace();
+				}//catch
+				break;
+			case "no":
+			case "n":
+				//leave
+				System.out.println("OK! You will remain on "+getPlayerTeam()+"\n");
+				break;
+			default:
+   				System.out.println("User input not recognized. Please try again.");
+		}//switch
+	}//joinTeam
+
+	public void leaveTeam() {
+		System.out.println("Are you sure you would like to leave "+getPlayerTeam()+"?");
+		System.out.println("[Yes]");
+		System.out.println("[No]");
+		String userInput = GetInput.readLine();
+
+		switch(userInput.toLowerCase()) {
+			case "yes":
+			case "y":
+				//leave the team
+				try {
+					String query = "{CALL PlayerLeavesTeam(?)}";
+					CallableStatement stmt = conn.prepareCall(query);
+					stmt.setInt(1,userID);
+
+					stmt.execute();
+				} catch(SQLException e) {
+					e.printStackTrace();
+				}//catch
+				break;
+			case "no":
+			case "n":
+				//leave
+				System.out.println("OK! You will remain on "+getPlayerTeam()+"\n");
+				break;
+			default:
+		   		System.out.println("User input not recognized. Please try again.");
+		}//switch
+	}//leaveTeam
+
 	//
-	//~~~~~~~~~~~~~~~~~~~~ get role-specific ids ~~~~~~~~~~~~~~~~~~~~
+	//~~~~~~~~~~~~~~~~~~~~ get user info ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void getPlayerID() {
 		try {
@@ -701,5 +781,20 @@ public class Datalayer {
 		}//catch
 	}//getDirectorID
 
-}
+	public String getPlayerTeam() {
+		try {
+			String query = "SELECT TeamName FROM TeamMembership ";
+			query += "WHERE Player_ID=? AND DatePlayerLeft IS NULL LIMIT 1;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,roleID);
+			rs = stmt.executeQuery();
+			if(rs.next()) {
+				return rs.getString(1);
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return "N/A";
+	}//getPlayerTeam
 
+}
