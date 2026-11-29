@@ -266,6 +266,39 @@ END$$
 
 DELIMITER ;
 
+-- allows a player to join a team
+DROP PROCEDURE IF EXISTS PlayerJoinsTeam;
+DELIMITER $$
+
+CREATE PROCEDURE PlayerJoinsTeam(
+    IN UserIDIn INT,
+    IN TeamNameIn VARCHAR(100)
+) 
+BEGIN
+    DECLARE playerID INT;
+    DECLARE CurrentTeam VARCHAR(100);
+
+    SELECT Player_ID INTO playerID
+    FROM Players
+    WHERE User_ID=UserIDIn;
+
+    SELECT TeamName INTO CurrentTeam
+    FROM TeamMembership
+    WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
+
+    IF CurrentTeam!=TeamNameIn THEN
+        UPDATE TeamMembership
+        SET DatePlayerLeft = CURRENT_DATE()
+        WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
+
+        INSERT INTO TeamMembership (Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft) 
+        VALUES (playerID, TeamNameIn, CURRENT_DATE(), NULL);
+    END IF;
+
+END$$
+
+DELIMITER ;
+
 
 -- ============================================================
 -- Esports Organization Database
