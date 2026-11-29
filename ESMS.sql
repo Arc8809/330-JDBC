@@ -184,7 +184,87 @@ END$$
 
 DELIMITER ;
 
+-- gets a schedule of upcoming games for a team
+DROP PROCEDURE IF EXISTS GetGameScheduleTeam;
+DELIMITER $$
 
+CREATE PROCEDURE GetGameScheduleTeam(
+    IN TeamNameIn VARCHAR(100)
+) 
+BEGIN
+    SELECT Match_Date, HomeTeamName, AwayTeamName, GameName
+    FROM matches JOIN games USING(Game_ID)
+    WHERE Status = "Scheduled"
+    AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn)
+    ORDER BY Match_Date;
+
+END$$
+
+DELIMITER ;
+
+-- gets a history of games for a team
+DROP PROCEDURE IF EXISTS GetGameHistoryTeam;
+DELIMITER $$
+
+CREATE PROCEDURE GetGameHistoryTeam(
+    IN TeamNameIn VARCHAR(100)
+) 
+BEGIN
+    SELECT Match_Date, HomeTeamName, AwayTeamName, GameName
+    FROM matches JOIN games USING(Game_ID)
+    WHERE Status = "Completed"
+    AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn)
+    ORDER BY Match_Date DESC;
+
+END$$
+
+DELIMITER ;
+
+-- gets a schedule of upcoming games for a user
+DROP PROCEDURE IF EXISTS GetGameScheduleUser;
+DELIMITER $$
+
+CREATE PROCEDURE GetGameScheduleUser(
+    IN UserIDIn INT
+) 
+BEGIN
+    DECLARE uType VARCHAR(10);
+    DECLARE typeID INT;
+
+    SELECT UserType INTO uType
+    FROM useraccount
+    WHERE User_ID=UserIDIn;
+
+    IF uType="Player" THEN
+        SELECT Player_ID INTO typeID
+        FROM Players
+        WHERE User_ID=UserIDIn;
+
+        SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName
+        FROM matches JOIN games USING(Game_ID)
+        JOIN TeamMembership h ON h.TeamName=matches.HomeTeamName
+        JOIN TeamMembership a ON a.TeamName=matches.AwayTeamName
+        WHERE Status = "Scheduled"
+        AND a.player_id = typeID OR h.player_id = typeID
+        ORDER BY Match_Date;
+    ELSEIF uType="Coach" THEN
+        SELECT Coach_ID INTO typeID
+        FROM Coaches
+        WHERE User_ID=UserIDIn;
+
+        SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName
+        FROM matches JOIN games USING(Game_ID)
+        JOIN Teams h ON h.TeamName=matches.HomeTeamName
+        JOIN Teams a ON a.TeamName=matches.AwayTeamName
+        WHERE Status = "Scheduled"
+        AND a.coach_id = typeID OR h.coach_id = typeID
+        ORDER BY Match_Date;
+        -- add an else for tournament director
+    END IF;
+
+END$$
+
+DELIMITER ;
 
 
 -- ============================================================
