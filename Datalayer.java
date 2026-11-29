@@ -1,6 +1,20 @@
+// E-Sports Management System
+// ISTE-330
+// Fall 2026
+// Group 3
+
+/*
+Agrawal, Anuj
+Cardenas, Anderson
+Mcternan, Colm
+Patton, Destiny
+Weil, Dan
+*/
+
 import java.sql.*;
 import java.math.BigInteger;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 
 public class Datalayer {
 
@@ -207,7 +221,7 @@ public class Datalayer {
    	   while(stillRunning) {
    		   	System.out.println("--- Main Menu ---");
    		   	System.out.println("[1] My profile");
-   		   	System.out.println("[2] Find a tournament");
+   		   	System.out.println("[2] Find a team");
    		   	System.out.println("[3] Game Schedule");
    	   		System.out.println("[4] Log out");
    		   	String userInput = GetInput.readLine();
@@ -354,10 +368,10 @@ public class Datalayer {
 
 		   	if(rs.next()) {
 					//tournamnet name
-					System.out.println("\n\n--- "+rs.getString(1)+"' account ---");	
-					System.out.println("First name: "+rs.getString(2));	
-					System.out.println("Last name: "+rs.getString(3));	
-					System.out.println("Account type: "+userType);	
+					System.out.println("\n\n--- "+rs.getString(1)+"' account ---");
+					System.out.println("First name: "+rs.getString(2));
+					System.out.println("Last name: "+rs.getString(3));
+					System.out.println("Account type: "+userType);
 
 		   	} //if
 
@@ -365,7 +379,7 @@ public class Datalayer {
 			e.printStackTrace();
 		}//catch
    }//myProfile
-	
+
    public void myPlayerProfile() {
 		//a player account's personal profile
 	    myProfile();
@@ -435,7 +449,7 @@ public class Datalayer {
 	   public void myDirectorProfile() {
 			//a director account's personal profile
 	   	    myProfile();
-		   
+
 	   	   Boolean stillRunning = true;
 
 	   	    while(stillRunning) {
@@ -467,12 +481,118 @@ public class Datalayer {
 
 
 	//
+	//~~~~~~~~~~~~~~~~~~~~ player, coach, tournament, and team profile ~~~~~~~~~~~~~~~~~~~~
+	//
+	public void teamProfile(String teamName) {
+		//displays all of a team's information
+		System.out.println("\n---"+teamName+"---");
+		try {
+			String query = "SELECT dateCreated, firstname, lastname ";
+			query += "FROM teams JOIN coaches USING(coach_id) JOIN useraccount USING(user_id)";
+			query += "WHERE teamName=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setString(1,teamName);
+			rs = stmt.executeQuery();
+			if(rs.next()) {
+				System.out.println("Created: "+rs.getString(1));
+				System.out.println("Coached by: "+rs.getString(2)+" "+rs.getString(3));
+			}//if
+
+			//!!!!!!!!!!!!!!!!!!!!!!!!!determine usertype and connection to team for menu!!!!!!!
+			System.out.println("[1]");
+			System.out.println("[2]");
+			System.out.println("[3]");//call PlayerJoinsTeam if they want to join the team
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//teamProfile
+
+
+	//
 	//~~~~~~~~~~~~~~~~~~~~ searches ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void teamSearch() {
-		System.out.println("Menu offering to search by sport, name, or coach");
-	   System.out.println("Then a user can select a team, get information on it, and choose whether to join\n");
-   }//teamsearch
+		//menu allowing a user to search teams. They can get a full list, or search by coach or name, then select a team
+
+		System.out.println("\n--- Team Search ---");
+		System.out.println("[1] All teams");
+		System.out.println("[2] Search by team name");
+		System.out.println("[3] Search by coach name");
+		System.out.println("[4] Back to main menu");
+		String userInput = GetInput.readLine();
+		System.out.println("");
+
+		switch(userInput.toLowerCase()) {
+		   	case "1":
+		   	case "[1]":
+		   		System.out.println("\n--- All teams ---");
+		   		teamList("");
+		   		break;
+		   	case "2":
+		   	case "[2]":
+		   		System.out.print("Enter team name: ");
+		   		userInput = GetInput.readLine();
+
+		   		System.out.println("\n--- Search: "+userInput+" ---");
+		   		teamList("WHERE TeamName LIKE \"%"+userInput+"%\"");
+		   		System.out.println("");
+		   		break;
+		   	case "3":
+		   	case "[3]":
+		   		System.out.print("Enter coach name(first, last, or username): ");
+				userInput = GetInput.readLine();
+
+				System.out.println("\n--- Search: "+userInput+" ---");
+				teamList("WHERE firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\"");
+		   		System.out.println("");
+		   		break;
+		   	case "4":
+		   	case "[4]":
+		   		break;
+		   	default:
+		   		System.out.println("User input not recognized. Please try again.");
+		}//switch
+	}//teamsearch
+
+	public void teamList(String modifier) {
+		try {
+			ArrayList<String> teams = new ArrayList<String>();
+			ArrayList<String> coaches = new ArrayList<String>();
+
+			String query = "SELECT TeamName, firstname, lastname FROM teams ";
+			query += "JOIN coaches USING(coach_id) JOIN useraccount USING(user_id) ";
+			query += modifier;
+			PreparedStatement stmt = conn.prepareCall(query);
+			rs = stmt.executeQuery();
+
+			while(rs.next()) {
+				String name = rs.getString(1);
+				teams.add(name);
+				String fname = rs.getString(2);
+				String lname = rs.getString(3);
+				coaches.add(fname+" "+lname);
+			}//while
+
+			if(teams.size()==0) {
+				System.out.println("No teams found.");
+			} else {
+				for(int i=0; i<teams.size(); i++) {
+					System.out.println("["+(i+1)+"] "+teams.get(i)+" - Coach "+coaches.get(i));
+				}//for
+				System.out.println("["+(teams.size()+1)+"] Back to main menu");
+
+				System.out.print("\nEnter selection: ");
+				Integer userInput = GetInput.readLineInt();
+				if(userInput<=teams.size()) {
+					teamProfile(teams.get(userInput-1));
+				} else if(userInput>teams.size()+1) {
+					System.out.println("User input not recognized. Please try again");
+				}//else
+			}//else
+		} catch(SQLException e) {
+				e.printStackTrace();
+		}//catch
+	}
 
 	public void tournamentSearch() {
 		System.out.println("Menu offering to search by sport, name, or director");
@@ -498,7 +618,7 @@ public class Datalayer {
 		   		while(rs.next()) {
 						//tournamnet name
 						System.out.println(rs.getString(2));
-						
+
 						//get scores
 						Integer tournament_id = rs.getInt(1);
 						query = "{CALL GetRecentGameScoresTournament(?,?,?,?,?)}";
@@ -580,5 +700,6 @@ public class Datalayer {
 			e.printStackTrace();
 		}//catch
 	}//getDirectorID
-	
+
 }
+
