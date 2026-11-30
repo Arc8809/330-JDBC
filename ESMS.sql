@@ -299,7 +299,7 @@ BEGIN
     FROM TeamMembership
     WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
 
-    IF CurrentTeam!=TeamNameIn THEN
+    IF CurrentTeam IS NULL OR CurrentTeam!=TeamNameIn THEN
         UPDATE TeamMembership
         SET DatePlayerLeft = CURRENT_DATE()
         WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
@@ -333,7 +333,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
 
 -- ============================================================
 -- Esports Organization Database
