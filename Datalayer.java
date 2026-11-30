@@ -367,12 +367,15 @@ public class Datalayer {
 			rs = stmt.executeQuery();
 
 		   	if(rs.next()) {
-					//tournamnet name
 					System.out.println("\n\n--- "+rs.getString(1)+"' account ---");
 					System.out.println("First name: "+rs.getString(2));
 					System.out.println("Last name: "+rs.getString(3));
+					if(userType.equals("Player")&&!getPlayerTeam().equals("N/A")) {
+						System.out.println("Team: "+getPlayerTeam());
+					} else if(userType.equals("Coach")) {
+						System.out.println("Team: "+getCoachTeam());
+					}
 					System.out.println("Account type: "+userType);
-
 		   	} //if
 
 		} catch(SQLException e) {
@@ -797,4 +800,35 @@ public class Datalayer {
 		return "N/A";
 	}//getPlayerTeam
 
+	public String getPlayerTeam() {
+		try {
+			String query = "SELECT TeamName FROM TeamMembership ";
+			query += "WHERE Player_ID=? AND DatePlayerLeft IS NULL LIMIT 1;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,roleID);
+			rs = stmt.executeQuery();
+			if(rs.next()) {
+				return rs.getString(1);
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return "N/A";
+	}//getPlayerTeam
+
+	public String getCoachTeam() {
+			try {
+				String query = "SELECT TeamName FROM Teams ";
+				query += "WHERE Coach_ID=?;";
+				PreparedStatement stmt = conn.prepareCall(query);
+				stmt.setInt(1,roleID);
+				rs = stmt.executeQuery();
+				if(rs.next()) {
+					return rs.getString(1);
+				}//if
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}//catch
+			return "N/A";
+	}//getCoachTeam
 }
