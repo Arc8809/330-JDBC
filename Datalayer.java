@@ -392,7 +392,11 @@ public class Datalayer {
 	    while(stillRunning) {
 	      	System.out.println("\nWhat is your next action?");
 		   	System.out.println("[1] Edit my information");
-      		System.out.println("[2] See my teams");
+		   	if(getPlayerTeam().equals("N/A")) {
+				System.out.println("[2] Join a team");
+			} else {
+      			System.out.println("[2] See "+getPlayerTeam()+"'s Profile");
+			}
 		   	System.out.println("[3] Back to main menu");
       		String userInput = GetInput.readLine();
 
@@ -403,7 +407,11 @@ public class Datalayer {
 	      				break;
 	       		case "2":
   		   		case "[2]":
-	      		   		System.out.println("List of teams a player is on");
+  		   				if(getPlayerTeam().equals("N/A")) {
+							teamSearch();
+						} else {
+						    teamProfile(getPlayerTeam());
+						}
 	      		   		break;
 	    		case "3":
   				case "[3]":
@@ -488,7 +496,10 @@ public class Datalayer {
 	//
 	public void teamProfile(String teamName) {
 		//displays all of a team's information
-		System.out.println("\n---"+teamName+"---");
+		Boolean stillRunning=true;
+		String coach = "Unknown";
+		String date = "Unknown";
+
 		try {
 			String query = "SELECT dateCreated, firstname, lastname ";
 			query += "FROM teams JOIN coaches USING(coach_id) JOIN useraccount USING(user_id)";
@@ -497,17 +508,62 @@ public class Datalayer {
 			stmt.setString(1,teamName);
 			rs = stmt.executeQuery();
 			if(rs.next()) {
-				System.out.println("Created: "+rs.getString(1));
-				System.out.println("Coached by: "+rs.getString(2)+" "+rs.getString(3));
+				date = rs.getString(1);
+				coach = rs.getString(2)+" "+rs.getString(3);
 			}//if
-
-			//!!!!!!!!!!!!!!!!!!!!!!!!!determine usertype and connection to team for menu!!!!!!!
-			System.out.println("[1]");
-			System.out.println("[2]");
-			System.out.println("[3]");//call PlayerJoinsTeam if they want to join the team
 		} catch(SQLException e) {
 			e.printStackTrace();
 		}//catch
+
+		while(stillRunning) {
+			System.out.println("\n---"+teamName+"---");
+			System.out.println("Created: "+date);
+			System.out.println("Coached by: "+coach);
+
+			System.out.println("[1] See game schedule");
+			System.out.println("[2] See tournaments "+teamName+" is currently in");
+			if(userType.equals("Player")) {
+				if(getPlayerTeam().equals(teamName)) {
+					System.out.println("[3] Leave team");
+				} else {
+					System.out.println("[3] Join team");
+				}
+				System.out.println("[4] Back to main menu");
+			} else {
+				System.out.println("[3] Back to main menu");
+			}
+			String userInput = GetInput.readLine();
+
+			switch(userInput) {
+				case "1":
+				case "[1]":
+					gameScheduleTeam(teamName);
+					break;
+				case "2":
+				case "[2]":
+					teamTournaments();
+					break;
+				case "3":
+				case "[3]":
+					//if it's a player, either join or leave a team. otherwise go back to main menu
+					if(getPlayerTeam().equals(teamName)) {
+						if(getPlayerTeam().equals(teamName)) {
+							leaveTeam();
+						} else {
+							joinTeam(teamName);
+						}//else
+					} else {
+						stillRunning=false;
+					}//else
+					break;
+				case "4":
+				case "[4]":
+					stillRunning=false;
+					break;
+				default:
+					System.out.println("User input not recognized. Please try again.");
+			}//switch
+		}//while
 	}//teamProfile
 
 
@@ -602,11 +658,13 @@ public class Datalayer {
 	    System.out.println("Then a user can select a tournament, get information on it, and choose whether to add one of their teams\n");
    }//tournament search
 
+
 	//
 	//~~~~~~~~~~~~~~~~~~~~ reports ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void gameSchedule() {
 		//Every game scheduled with the time, team, and opposing team
+		System.out.println("\n--- Game Schedule ---");
 		try {
 			String query = "{CALL GetGameScheduleUser(?)}";
 			CallableStatement stmt = conn.prepareCall(query);
@@ -627,6 +685,30 @@ public class Datalayer {
 			e.printStackTrace();
 		}//catch
 	}//gameSchedule
+
+	public void gameScheduleTeam(String teamName) {
+			//Every game scheduled with the time, team, and opposing team
+			System.out.println("\n--- "+teamName+"'s Game Schedule ---");
+			try {
+				String query = "{CALL GetGameScheduleTeam(?)}";
+				CallableStatement stmt = conn.prepareCall(query);
+				stmt.setString(1,teamName);
+
+				stmt.execute();
+				rs = stmt.getResultSet();
+
+				while(rs.next()) {
+					String date = rs.getString(1);
+					String hteam = rs.getString(2);
+					String ateam = rs.getString(3);
+					String game = rs.getString(4);
+					System.out.println(hteam+"-"+ateam);
+					System.out.println("Playing "+game+" on "+date+"\n");
+				}//while
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}//catch
+	}//gameScheduleTeam
 
 	public void recentGamesTD() {
 		   try {
@@ -661,6 +743,15 @@ public class Datalayer {
 				e.printStackTrace();
 			}//catch
 	}//recentGamesTD
+
+	public void teamTournaments() {
+		//tournaments a team is currently participating in
+		//try {
+			System.out.println("To do");
+		//} catch(SQLException e) {
+		//	e.printStackTrace();
+		//}//catch
+	}//teamTournaments
 
 
 	//
@@ -800,22 +891,6 @@ public class Datalayer {
 		return "N/A";
 	}//getPlayerTeam
 
-	public String getPlayerTeam() {
-		try {
-			String query = "SELECT TeamName FROM TeamMembership ";
-			query += "WHERE Player_ID=? AND DatePlayerLeft IS NULL LIMIT 1;";
-			PreparedStatement stmt = conn.prepareCall(query);
-			stmt.setInt(1,roleID);
-			rs = stmt.executeQuery();
-			if(rs.next()) {
-				return rs.getString(1);
-			}//if
-		} catch(SQLException e) {
-			e.printStackTrace();
-		}//catch
-		return "N/A";
-	}//getPlayerTeam
-
 	public String getCoachTeam() {
 			try {
 				String query = "SELECT TeamName FROM Teams ";
@@ -831,4 +906,5 @@ public class Datalayer {
 			}//catch
 			return "N/A";
 	}//getCoachTeam
+
 }
