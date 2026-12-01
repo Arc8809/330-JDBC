@@ -222,7 +222,7 @@ public class Datalayer {
    		   	System.out.println("--- Main Menu ---");
    		   	System.out.println("[1] My profile");
    		   	System.out.println("[2] Find a team");
-   		   	System.out.println("[3] Game Schedule");
+   		   	System.out.println("[3] Game schedule");
    	   		System.out.println("[4] Log out");
    		   	String userInput = GetInput.readLine();
 
@@ -367,7 +367,7 @@ public class Datalayer {
 			rs = stmt.executeQuery();
 
 		   	if(rs.next()) {
-					System.out.println("\n\n--- "+rs.getString(1)+"' account ---");
+					System.out.println("\n\n--- "+rs.getString(1)+"'s account ---");
 					System.out.println("First name: "+rs.getString(2));
 					System.out.println("Last name: "+rs.getString(3));
 					if(userType.equals("Player")&&!getPlayerTeam().equals("N/A")) {
@@ -472,7 +472,7 @@ public class Datalayer {
 	   		switch(userInput.toLowerCase()) {
 	      		case "1":
 	       		case "[1]":
-	      		   		editPersonalData(); 
+	      		   		editPersonalData();
 	      				break;
 	       		case "2":
   		   		case "[2]":
@@ -619,7 +619,7 @@ public class Datalayer {
 				case "3":
 				case "[3]":
 					//if it's a player, either join or leave a team. otherwise go back to main menu
-					if(getPlayerTeam().equals(teamName)) {
+					if(userType.equals("Player")) {
 						if(getPlayerTeam().equals(teamName)) {
 							leaveTeam();
 						} else {
@@ -751,8 +751,7 @@ public class Datalayer {
 				String hteam = rs.getString(2);
 				String ateam = rs.getString(3);
 				String game = rs.getString(4);
-				System.out.println(hteam+"-"+ateam);
-				System.out.println("Playing "+game+" on "+date+"\n");
+				System.out.println("- "+hteam+"-"+ateam+" | Playing "+game+" on "+date+"\n");
 			}//while
 		} catch(SQLException e) {
 			e.printStackTrace();
@@ -893,6 +892,7 @@ public class Datalayer {
 					stmt.setString(2,newTeam);
 
 					stmt.execute();
+					System.out.println("OK! You will join on "+newTeam+"\n");
 				} catch(SQLException e) {
 					e.printStackTrace();
 				}//catch
