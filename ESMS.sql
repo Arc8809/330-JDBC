@@ -571,13 +571,13 @@ INSERT INTO TournamentRegistration (Registration_ID, Tournament_ID, TeamName, Da
     (2011, 507, 'Nova Academy', '2026-09-20', 'Accepted'),
     (2012, 507, 'Cyber Wolves', '2026-09-21', 'Accepted');
 
-INSERT INTO Matches (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Status) VALUES
-    (3007, 'Cyber Wolves', 'Pixel Titans', 4, '2026-11-22 17:00:00', 'Completed'),
-    (3008, 'Pixel Titans', 'Cyber Wolves', 4, '2026-12-08 17:00:00', 'Scheduled'),
-    (3009, 'Nova Academy', 'Cyber Wolves', 6, '2026-10-05 15:00:00', 'Completed'),
-    (3010, 'Cyber Wolves', 'Nova Academy', 6, '2026-12-09 19:00:00', 'Scheduled');
+INSERT INTO Matches (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Tournament_ID, Status) VALUES
+    (3007, 'Cyber Wolves', 'Pixel Titans', 4, '2026-11-22 17:00:00', 506, 'Completed'),
+    (3008, 'Pixel Titans', 'Cyber Wolves', 4, '2026-12-08 17:00:00', 506, 'Scheduled'),
+    (3009, 'Nova Academy', 'Cyber Wolves', 6, '2026-10-05 15:00:00', 507, 'Completed'),
+    (3010, 'Cyber Wolves', 'Nova Academy', 6, '2026-12-09 19:00:00', 507, 'Scheduled');
 
-INSERT INTO TournamentResults (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore) VALUES
+INSERT INTO MatchResults (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore) VALUES
     (3007, 506, 2, 3),
     (3009, 507, 1, 4);
     
