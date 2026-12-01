@@ -383,6 +383,74 @@ public class Datalayer {
 		}//catch
    }//myProfile
 
+   public void editPersonalData() {
+      boolean editing = true;
+
+      while (editing) {
+         System.out.println("\n--- Edit Personal Information ---");
+         System.out.println("[1] Update First Name");
+         System.out.println("[2] Update Last Name");
+         System.out.println("[3] Update Username");
+         System.out.println("[4] Back to Profile");
+         System.out.print("Enter choice: ");
+         String choice = GetInput.readLine().trim();
+
+         String column = "";
+         String newValue = "";
+
+         switch (choice.toLowerCase()) {
+            case "1":
+            case "[1]":
+               column = "FirstName";
+               System.out.print("Enter new First Name: ");
+               newValue = GetInput.readLine().trim();
+               break;
+            case "2":
+            case "[2]":
+               column = "LastName";
+               System.out.print("Enter new Last Name: ");
+               newValue = GetInput.readLine().trim();
+               break;
+            case "3":
+            case "[3]":
+               column = "Username";
+               System.out.print("Enter new Username: ");
+               newValue = GetInput.readLine().trim();
+               break;
+            case "4":
+            case "[4]":
+               editing = false;
+               continue;
+            default:
+               System.out.println("User input not recognized. Please try again.");
+               continue;
+         }
+
+         if (newValue.isEmpty()) {
+            System.out.println("Value cannot be empty. Update cancelled.");
+            continue;
+         }
+
+         try {
+            String sql = "UPDATE UserAccount SET " + column + " = ? WHERE User_ID = ?";
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, newValue);
+            stmt.setInt(2, userID);
+            int rows = stmt.executeUpdate();
+            stmt.close();
+
+            if (rows > 0) {
+               System.out.println(column + " updated successfully!");
+               myProfile(); // Refresh displayed profile info
+            }
+         } catch (SQLIntegrityConstraintViolationException dup) {
+            System.out.println("That username is already taken. Please choose another.");
+         } catch (SQLException e) {
+            System.out.println("Error updating personal data: " + e.getMessage());
+         }
+      }
+   }//editPersonalData
+
    public void myPlayerProfile() {
 		//a player account's personal profile
 	    myProfile();
@@ -397,13 +465,14 @@ public class Datalayer {
 			} else {
       			System.out.println("[2] See "+getPlayerTeam()+"'s Profile");
 			}
-		   	System.out.println("[3] Back to main menu");
+		   	System.out.println("[3] See my team history");
+			System.out.println("[4] Back to main menu");
       		String userInput = GetInput.readLine();
 
 	   		switch(userInput.toLowerCase()) {
 	      		case "1":
 	       		case "[1]":
-	      		   		System.out.println("Edit data");
+	      		   		editPersonalData(); 
 	      				break;
 	       		case "2":
   		   		case "[2]":
@@ -413,8 +482,12 @@ public class Datalayer {
 						    teamProfile(getPlayerTeam());
 						}
 	      		   		break;
-	    		case "3":
+				case "3":
   				case "[3]":
+	      				viewMyTeams();
+	      				break;
+	    		case "4":
+  				case "[4]":
 	      				stillRunning = false;
 	    		   		//Goes back to the main menu
   				   		break;
@@ -440,11 +513,11 @@ public class Datalayer {
 	   	      	switch(userInput.toLowerCase()) {
 	   		   		case "1":
       		   		case "[1]":
-	   	      		   		System.out.println("Edit data");
+	   	      		   		editPersonalData();
 	   	      				break;
 	   	       		case "2":
 	  		   		case "[2]":
-	   	      		   		System.out.println("List of teams a coach coaches");
+	   	      		   		viewMyTeams();
 	   	      		   		break;
 	   	    		case "3":
 	  				case "[3]":
@@ -473,7 +546,7 @@ public class Datalayer {
 	   	    	switch(userInput.toLowerCase()) {
 	   	      		case "1":
 	  		   		case "[1]":
-	   	      		   		System.out.println("Edit data");
+	   	      		   		editPersonalData();
 	   	      		   		break;
 	   	      		case "2":
 	   	       		case "[2]":
@@ -753,6 +826,43 @@ public class Datalayer {
 		//}//catch
 	}//teamTournaments
 
+	public void viewMyTeams() {
+      System.out.println("\n--- My Associated Teams ---");
+      try {
+         String query = "{CALL GetUserTeams(?)}";
+         CallableStatement stmt = conn.prepareCall(query);
+         stmt.setInt(1, userID);
+
+         boolean hasResults = stmt.execute();
+         if (hasResults) {
+            ResultSet teamRs = stmt.getResultSet();
+            boolean found = false;
+
+            while (teamRs.next()) {
+               found = true;
+               if (userType.equals("Player")) {
+                  String tName = teamRs.getString("TeamName");
+                  String joined = teamRs.getString("DatePlayerJoined");
+                  String left = teamRs.getString("DatePlayerLeft");
+                  String status = (left == null) ? "Current Member" : "Left on " + left;
+                  System.out.println("- " + tName + " | Joined: " + joined + " | Status: " + status);
+               } else if (userType.equals("Coach")) {
+                  String tName = teamRs.getString("TeamName");
+                  String created = teamRs.getString("DateCreated");
+                  System.out.println("- " + tName + " | Created: " + created);
+               }
+            }
+
+            if (!found) {
+               System.out.println("No teams associated with your account yet.");
+            }
+            teamRs.close();
+         }
+         stmt.close();
+      } catch (SQLException e) {
+         e.printStackTrace();
+      }
+   }//viewMyTeams
 
 	//
 	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~

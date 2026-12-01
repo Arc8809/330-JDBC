@@ -334,6 +334,45 @@ END$$
 
 DELIMITER ;
 
+-- gets all teams a player (current & past) or coach is associated with
+DROP PROCEDURE IF EXISTS GetUserTeams;
+DELIMITER $$
+
+CREATE PROCEDURE GetUserTeams(
+    IN UserIDIn INT
+)
+BEGIN
+    DECLARE uType VARCHAR(10);
+    DECLARE typeID INT;
+
+    SELECT UserType INTO uType
+    FROM UserAccount
+    WHERE User_ID = UserIDIn;
+
+    IF uType = 'Player' THEN
+        SELECT Player_ID INTO typeID
+        FROM Players
+        WHERE User_ID = UserIDIn;
+
+        SELECT TeamName, DatePlayerJoined, DatePlayerLeft
+        FROM TeamMembership
+        WHERE Player_ID = typeID
+        ORDER BY DatePlayerLeft IS NULL DESC, DatePlayerJoined DESC;
+
+    ELSEIF uType = 'Coach' THEN
+        SELECT Coach_ID INTO typeID
+        FROM Coaches
+        WHERE User_ID = UserIDIn;
+
+        SELECT TeamName, DateCreated
+        FROM Teams
+        WHERE Coach_ID = typeID
+        ORDER BY DateCreated DESC;
+    END IF;
+END$$
+
+DELIMITER ;
+
 -- ============================================================
 -- Esports Organization Database
 -- Fictional/sample records created using ChatGPT. 
@@ -486,4 +525,58 @@ VALUES
     (3002, 501, 2, 3),
     (3005, 503, 1, 3);
 
+-- ============================================================
+-- ADDITIONAL SAMPLE DATA (Multi-team history, extra teams & matches)
+-- Passwords are 'pass21' through 'pass26' (SHA-1 hashed)
+-- ============================================================
+
+INSERT INTO UserAccount (User_ID, UserType, FirstName, LastName, Username, Password) VALUES
+    (21, 'Player', 'Maya',   'Patel',   'mayaplays',    'a15e28d7c372427140476d1df3dc4ba09c249107'),
+    (22, 'Player', 'Liam',   'OConnor', 'liam_gg',      'a5836b5921235c50e4e152b9274e9f4fb10905e1'),
+    (23, 'Player', 'Sofia',  'Gomez',   'sofiaclutch',  '830407804e21a4b5d526ecf452ed4c3d2949f8ec'),
+    (24, 'Player', 'Noah',   'Kim',     'noah_fps',     '8c82853fb79f2a3c53d43d6e82b7e5137679a3a2'),
+    (25, 'Coach',  'Jordan', 'Blake',   'coach_jordan', 'f78eca20109796e5c2598dac799a7b666e27e36e'),
+    (26, 'Coach',  'Taylor', 'Brooks',  'coach_taylor', '475b3681bf2492c2f172940145f06a49204b7556');
+
+INSERT INTO Players (Player_ID, User_ID) VALUES
+    (113, 21), (114, 22), (115, 23), (116, 24);
+
+INSERT INTO Coaches (Coach_ID, User_ID) VALUES
+    (207, 25), (208, 26);
+
+-- Extra teams (including a 2nd team for Coach 201 to test multi-team coaches)
+INSERT INTO Teams (TeamName, Coach_ID, DateCreated) VALUES
+    ('Cyber Wolves', 207, '2025-11-01'),
+    ('Pixel Titans', 208, '2025-11-05'),
+    ('Nova Academy', 201, '2026-01-15');
+
+-- Extra memberships (including past team history for Players 101 and 103)
+INSERT INTO TeamMembership (Membership_ID, Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft) VALUES
+    (1013, 113, 'Cyber Wolves', '2025-11-02', NULL),
+    (1014, 114, 'Cyber Wolves', '2025-11-02', NULL),
+    (1015, 115, 'Pixel Titans', '2025-11-06', NULL),
+    (1016, 116, 'Pixel Titans', '2025-11-06', NULL),
+    (1017, 101, 'Cyber Wolves', '2024-09-01', '2025-08-19'),
+    (1018, 103, 'Team Nova',    '2024-10-01', '2025-09-04');
+
+INSERT INTO Tournaments (Tournament_ID, Director_ID, Game_ID, TournamentName, StartDate, EndDate, Status) VALUES
+    (506, 302, 4, '2026 Call of Duty Winter Brawl', '2026-11-20', '2026-12-10', 'In Progress'),
+    (507, 301, 6, 'Tetris Speedrun Open',          '2026-10-01', '2026-10-10', 'Completed');
+
+INSERT INTO TournamentRegistration (Registration_ID, Tournament_ID, TeamName, DateRegistered, Status) VALUES
+    (2009, 506, 'Cyber Wolves', '2026-11-01', 'Accepted'),
+    (2010, 506, 'Pixel Titans', '2026-11-02', 'Accepted'),
+    (2011, 507, 'Nova Academy', '2026-09-20', 'Accepted'),
+    (2012, 507, 'Cyber Wolves', '2026-09-21', 'Accepted');
+
+INSERT INTO Matches (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Status) VALUES
+    (3007, 'Cyber Wolves', 'Pixel Titans', 4, '2026-11-22 17:00:00', 'Completed'),
+    (3008, 'Pixel Titans', 'Cyber Wolves', 4, '2026-12-08 17:00:00', 'Scheduled'),
+    (3009, 'Nova Academy', 'Cyber Wolves', 6, '2026-10-05 15:00:00', 'Completed'),
+    (3010, 'Cyber Wolves', 'Nova Academy', 6, '2026-12-09 19:00:00', 'Scheduled');
+
+INSERT INTO TournamentResults (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore) VALUES
+    (3007, 506, 2, 3),
+    (3009, 507, 1, 4);
+    
 -- END OF SAMPLE DATA
