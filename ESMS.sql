@@ -91,14 +91,16 @@ CREATE TABLE Matches (
     AwayTeamName VARCHAR(100) NOT NULL,
     Game_ID INT NOT NULL,
     Match_Date DATETIME,
+    Tournament_ID INT NOT NULL,
     Status VARCHAR(20),
     FOREIGN KEY (HomeTeamName) REFERENCES Teams(TeamName),
     FOREIGN KEY (AwayTeamName) REFERENCES Teams(TeamName),
-    FOREIGN KEY (Game_ID) REFERENCES Games(Game_ID)
+    FOREIGN KEY (Game_ID) REFERENCES Games(Game_ID),
+    FOREIGN KEY (Tournament_ID) REFERENCES Tournaments(Tournament_ID)
 ) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS TournamentResults;
-CREATE TABLE TournamentResults ( 
+DROP TABLE IF EXISTS MatchResults;
+CREATE TABLE MatchResults ( 
     Match_ID INT PRIMARY KEY,
     Tournament_ID INT NOT NULL,
     AwayTeamScore INT,
@@ -137,11 +139,11 @@ BEGIN
 
     -- getting team scores
     SELECT HomeTeamScore INTO HomeScore
-    FROM TournamentResults
+    FROM MatchResults
     WHERE Match_ID=Match_ID_Input;
 
     SELECT AwayTeamScore INTO AwayScore
-    FROM TournamentResults
+    FROM MatchResults
     WHERE Match_ID=Match_ID_Input;
 
     -- determining higher score
@@ -185,7 +187,7 @@ BEGIN
     DECLARE M_ID INT;
 
     SELECT Match_ID INTO M_ID
-    FROM matches JOIN TournamentResults USING(Match_ID)
+    FROM matches JOIN MatchResults USING(Match_ID)
     WHERE Tournament_ID=Tournament_ID_Input 
     AND status="Completed"
     ORDER BY Match_Date DESC
@@ -501,24 +503,24 @@ VALUES
 -- HomeTeamName and AwayTeamName reference Teams.TeamName.
 -- Game_ID references Games.GameName.
 INSERT INTO Matches
-    (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Status)
+    (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Tournament_ID, Status)
 VALUES
     (3001, 'Team Nova',            'Phantom Esports',      1,
-     '2026-09-12 14:00:00', 'Completed'),
+     '2026-09-12 14:00:00', 501, 'Completed'),
     (3002, 'Phantom Esports',      'Team Nova',            1,
-     '2026-09-18 16:00:00', 'Completed'),
+     '2026-09-18 16:00:00', 501, 'Completed'),
     (3003, 'Rift Raiders',         'Blue Nexus',           2,
-     '2026-12-06 13:00:00', 'Scheduled'),
+     '2026-12-06 13:00:00', 502, 'Scheduled'),
     (3004, 'Blue Nexus',           'Rift Raiders',         2,
-     '2026-12-10 15:00:00', 'Scheduled'),
+     '2026-12-10 15:00:00', 502, 'Scheduled'),
     (3005, 'Payload Pros',         'Overtime & Underpaid', 3,
-     '2026-10-28 18:00:00', 'Completed'),
+     '2026-10-28 18:00:00', 503, 'Completed'),
     (3006, 'Overtime & Underpaid', 'Payload Pros',         3,
-     '2026-11-12 18:00:00', 'Scheduled');
+     '2026-11-12 18:00:00', 503, 'Scheduled');
 
 -- 9. TOURNAMENT RESULTS
 -- Only completed matches have result records in this sample.
-INSERT INTO TournamentResults
+INSERT INTO MatchResults
     (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore)
 VALUES
     (3001, 501, 1, 2),
@@ -580,3 +582,4 @@ INSERT INTO TournamentResults (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamS
     (3009, 507, 1, 4);
     
 -- END OF SAMPLE DATA
+
