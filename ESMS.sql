@@ -214,8 +214,7 @@ BEGIN
         FROM matches JOIN games USING(Game_ID)
         JOIN TeamMembership h ON h.TeamName=matches.HomeTeamName
         JOIN TeamMembership a ON a.TeamName=matches.AwayTeamName
-        WHERE Status = "Scheduled"
-        AND a.player_id = typeID OR h.player_id = typeID
+        WHERE Status = "Scheduled" AND (a.player_id = typeID OR h.player_id = typeID)
         ORDER BY Match_Date;
     ELSEIF uType="Coach" THEN
         SELECT Coach_ID INTO typeID
@@ -226,8 +225,7 @@ BEGIN
         FROM matches JOIN games USING(Game_ID)
         JOIN Teams h ON h.TeamName=matches.HomeTeamName
         JOIN Teams a ON a.TeamName=matches.AwayTeamName
-        WHERE Status = "Scheduled"
-        AND a.coach_id = typeID OR h.coach_id = typeID
+        WHERE Status = "Scheduled" AND (a.player_id = typeID OR h.player_id = typeID)
         ORDER BY Match_Date;
         -- add an else for tournament director
     END IF;
