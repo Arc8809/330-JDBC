@@ -188,7 +188,7 @@ BEGIN
 
     SELECT Match_ID INTO M_ID
     FROM matches JOIN MatchResults USING(Match_ID)
-    WHERE Tournament_ID=Tournament_ID_Input 
+    WHERE MatchResults.Tournament_ID=Tournament_ID_Input 
     AND status="Completed"
     ORDER BY Match_Date DESC
     LIMIT 1;	
