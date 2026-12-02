@@ -365,31 +365,6 @@ public class Datalayer {
    //
    //~~~~~~~~~~~~~~~~~~~~ personal profiles ~~~~~~~~~~~~~~~~~~~~
    //
-	public void myProfile() {
-	   try {
-			String query = "SELECT Username, FirstName, LastName FROM UserAccount ";
-			query += "WHERE User_ID=?;";
-			PreparedStatement stmt = conn.prepareCall(query);
-			stmt.setInt(1,userID);
-			rs = stmt.executeQuery();
-
-		   	if(rs.next()) {
-					System.out.println("\n\n--- "+rs.getString(1)+"'s account ---");
-					System.out.println("First name: "+rs.getString(2));
-					System.out.println("Last name: "+rs.getString(3));
-					if(userType.equals("Player")&&!getPlayerTeam().equals("N/A")) {
-						System.out.println("Team: "+getPlayerTeam());
-					} else if(userType.equals("Coach")) {
-						System.out.println("Team: "+String.join(", ", getCoachTeam()));
-					}
-					System.out.println("Account type: "+userType);
-		   	} //if
-
-		} catch(SQLException e) {
-			e.printStackTrace();
-		}//catch
-   }//myProfile
-
    public void editPersonalData() {
       boolean editing = true;
 
@@ -448,7 +423,7 @@ public class Datalayer {
 
             if (rows > 0) {
                System.out.println(column + " updated successfully!");
-               myProfile(); // Refresh displayed profile info
+               userProfile(userID); // Refresh displayed profile info
             }
          } catch (SQLIntegrityConstraintViolationException dup) {
             System.out.println("That username is already taken. Please choose another.");
@@ -460,7 +435,7 @@ public class Datalayer {
 
    public void myPlayerProfile() {
 		//a player account's personal profile
-	    myProfile();
+	    userProfile(userID);
 
 	   Boolean stillRunning = true;
 
@@ -506,7 +481,7 @@ public class Datalayer {
 
 	   public void myCoachProfile() {
 			//a coach account's personal profile
-	   	    myProfile();
+	   	    userProfile(userID);
 
 	   	   Boolean stillRunning = true;
 
@@ -539,7 +514,7 @@ public class Datalayer {
 
 	   public void myDirectorProfile() {
 			//a director account's personal profile
-	   	    myProfile();
+	   	    userProfile(userID);
 
 	   	   Boolean stillRunning = true;
 
@@ -574,6 +549,31 @@ public class Datalayer {
 	//
 	//~~~~~~~~~~~~~~~~~~~~ player, coach, tournament, and team profile ~~~~~~~~~~~~~~~~~~~~
 	//
+	public void userProfile(Integer user_ID) {
+		   try {
+				String query = "SELECT Username, FirstName, LastName FROM UserAccount ";
+				query += "WHERE User_ID=?;";
+				PreparedStatement stmt = conn.prepareCall(query);
+				stmt.setInt(1,user_ID);
+				rs = stmt.executeQuery();
+
+			   	if(rs.next()) {
+						System.out.println("\n\n--- "+rs.getString(1)+"'s account ---");
+						System.out.println("First name: "+rs.getString(2));
+						System.out.println("Last name: "+rs.getString(3));
+						if(userType.equals("Player")&&!getPlayerTeam().equals("N/A")) {
+							System.out.println("Team: "+getPlayerTeam());
+						} else if(userType.equals("Coach")) {
+							System.out.println("Team(s): "+String.join(", ", getCoachTeam()));
+						}
+						System.out.println("Account type: "+userType);
+			   	} //if
+
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}//catch
+   }//userProfile
+
 	public void teamProfile(String teamName) {
 		//displays all of a team's information
 		Boolean stillRunning=true;
@@ -601,16 +601,17 @@ public class Datalayer {
 			System.out.println("Coached by: "+coach);
 
 			System.out.println("[1] See game schedule");
-			System.out.println("[2] See tournaments "+teamName+" is currently in");
+			System.out.println("[2] See "+teamName+"'s tournaments");
+			System.out.println("[3] See team roster");
 			if(userType.equals("Player")) {
 				if(getPlayerTeam().equals(teamName)) {
-					System.out.println("[3] Leave team");
+					System.out.println("[4] Leave team");
 				} else {
-					System.out.println("[3] Join team");
+					System.out.println("[4] Join team");
 				}
-				System.out.println("[4] Back to main menu");
+				System.out.println("[5] Back to main menu");
 			} else {
-				System.out.println("[3] Back to main menu");
+				System.out.println("[4] Back to main menu");
 			}
 			String userInput = GetInput.readLine();
 
@@ -625,6 +626,10 @@ public class Datalayer {
 					break;
 				case "3":
 				case "[3]":
+					teamRoster(teamName);
+					break;
+				case "4":
+				case "[4]":
 					//if it's a player, either join or leave a team. otherwise go back to main menu
 					if(userType.equals("Player")) {
 						if(getPlayerTeam().equals(teamName)) {
@@ -636,8 +641,8 @@ public class Datalayer {
 						stillRunning=false;
 					}//else
 					break;
-				case "4":
-				case "[4]":
+				case "5":
+				case "[5]":
 					stillRunning=false;
 					break;
 				default:
@@ -1006,7 +1011,7 @@ public class Datalayer {
 			}//catch
 	}//recentGamesTD
 
-	public void teamTournaments() {
+	public void teamTournaments() {//flag - to do
 		//tournaments a team is currently participating in
 		//try {
 			System.out.println("To do");
@@ -1082,6 +1087,50 @@ public class Datalayer {
 		}//for
 		System.out.println("");
 	}//myTeamStatusTournament
+
+	public void teamRoster(String teamName) {//flag - add coaches
+		//see team roster
+		System.out.println("--- "+teamName+" ---");
+		try {
+			ArrayList<String> players = new ArrayList<String>();
+			ArrayList<Integer> ids = new ArrayList<Integer>();
+			//ArrayList<String> coaches = new ArrayList<String>();
+
+			String query = "SELECT DISTINCT username, user_id FROM teammembership ";
+			query += "JOIN players USING(player_id) JOIN useraccount USING(user_id) ";
+			query += "WHERE teamName=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setString(1,teamName);
+			rs = stmt.executeQuery();
+
+					while(rs.next()) {
+						String username = rs.getString(1);
+						players.add(username);
+						Integer id = rs.getInt(2);
+						ids.add(id);
+					}//while
+
+					if(players.size()==0) {
+						System.out.println("No players found.");
+					} else {
+						for(int i=0; i<players.size(); i++) {
+							System.out.println("["+(i+1)+"] "+players.get(i));
+						}//for
+						System.out.println("["+(players.size()+1)+"] Back to main menu");
+
+						System.out.print("\nSelect a team member to go to their profile: ");
+						Integer userInput = GetInput.readLineInt();
+						if(userInput<=players.size()) {
+							userProfile(ids.get((userInput-1)));
+							System.out.println("");
+						} else if(userInput>players.size()+1) {
+							System.out.println("User input not recognized. Please try again");
+						}//else
+					}//else
+				} catch(SQLException e) {
+						e.printStackTrace();
+		}//catch
+	}//teamRoster
 
 	//
 	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~
