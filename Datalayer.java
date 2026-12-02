@@ -990,26 +990,43 @@ public class Datalayer {
 				rs = stmt.executeQuery();
 
 		   		while(rs.next()) {
-						//tournamnet name
-						System.out.println(rs.getString(2));
+						//print tournamnet name
+						System.out.println("- "+rs.getString(2)+" -");
 
-						//get scores
+						//checks that there is a match with results
+						boolean matchesWithWinner = false;
+
+						//get matches
 						Integer tournament_id = rs.getInt(1);
-						query = "{CALL GetRecentGameScoresTournament(?,?,?,?,?)}";
-			 			CallableStatement stmt2 = conn.prepareCall(query);
-			 			stmt2.setInt(1,tournament_id);
+						query = "SELECT Match_ID ";
+						query += "FROM matches JOIN MatchResults USING(Match_ID) ";
+						query += "WHERE MatchResults.Tournament_ID=? ";
+						query += "AND status='Completed' LIMIT 1;";
+						PreparedStatement stmt3 = conn.prepareCall(query);
+						stmt3.setInt(1,tournament_id);
+						ResultSet rs3 = stmt3.executeQuery();
 
-			 			stmt2.execute();
+						if(rs3.next()) {
+							//get scores
+							Integer matchID = rs3.getInt(1);
+							query = "{CALL GetMatchWinner(?)}";
+				 			CallableStatement stmt2 = conn.prepareCall(query);
+				 			stmt2.setInt(1,matchID);
 
-						if(stmt2.getString(2)!= null) {
-								System.out.println(stmt2.getString(2)+" vs "+stmt2.getString(3));
-								System.out.println(stmt2.getString(4)+"-"+stmt2.getString(5));
-								System.out.println(stmt2.getString(2)+" is the winner!\n");
-						} else {
-							System.out.println("Games have not begun for this tournament");
-						}
+				 			stmt2.execute();
+				 			ResultSet rs2 = stmt2.getResultSet();
+
+							if(rs2.next()) {
+								matchesWithWinner = true;
+								System.out.println(rs2.getString(1));
+								System.out.println(rs2.getString(2));
+								System.out.println(rs2.getString(3)+"\n");
+							}//if
+						}//if
+						if(!matchesWithWinner) {
+							System.out.println("Matches have not begun for this tournament\n");
+						}//if
 			   	} //while
-
 			} catch(SQLException e) {
 				e.printStackTrace();
 			}//catch
