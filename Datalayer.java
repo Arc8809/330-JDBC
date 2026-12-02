@@ -321,7 +321,8 @@ public class Datalayer {
    				System.out.println("[2] Create a tournament");
 			    System.out.println("[3] Tournament news");
       		   	System.out.println("[4] See teams with pending registration");
-   				System.out.println("[5] Log out");
+      		   	System.out.println("[5] Manage tournaments");
+   				System.out.println("[6] Log out");
          		String userInput = GetInput.readLine();
 
          	   	switch(userInput.toLowerCase()) {
@@ -350,6 +351,11 @@ public class Datalayer {
 	   	    			break;
 	   	    		case "5":
 					case "[5]":
+					case "manage":
+				   		addGameScores();
+         		   		break;
+	   	    		case "6":
+					case "[6]":
          			case "logout":
     				   		System.out.println("\nGoodbye!");
      						stillRunning = false;
@@ -790,7 +796,7 @@ public class Datalayer {
 				}//for
 				System.out.println("["+(teams.size()+1)+"] Back to main menu");
 
-				System.out.print("\nEnter selection: ");
+				System.out.print("\nSelect a team or go back: ");
 				Integer userInput = GetInput.readLineInt();
 				if(userInput<=teams.size()) {
 					teamProfile(teams.get(userInput-1));
@@ -849,7 +855,7 @@ public class Datalayer {
 		}//switch
    }//tournament search
 
-   public void tournamentList(String modifier) {
+   public void tournamentList(String modifier) {//flag - coming up blank
    		try {
    			ArrayList<String> tournaments = new ArrayList<String>();
    			ArrayList<String> directors = new ArrayList<String>();
@@ -859,7 +865,7 @@ public class Datalayer {
 
    			String query = "SELECT TournamentName, DATE_FORMAT(StartDate,\"%a, %b %D\"), DATE_FORMAT(EndDate,\"%a, %b %D\"), GameName, FirstName, LastName, tournament_ID FROM tournaments ";
    			query += "JOIN games USING(game_id) JOIN directors USING(director_id) JOIN useraccount USING(user_id) ";
-   			query += "WHERE Status=\"Registration Open\" ";
+   			query += "WHERE Status='Registration Open' ";
    			query += modifier;
    			PreparedStatement stmt = conn.prepareCall(query);
    			rs = stmt.executeQuery();
@@ -887,7 +893,7 @@ public class Datalayer {
    				}//for
    				System.out.println("["+(tournaments.size()+1)+"] Back to main menu");
 
-   				System.out.print("\nEnter selection: ");
+   				System.out.print("\nSelect a tournament or go back: ");
    				Integer userInput = GetInput.readLineInt();
    				if(userInput<=tournaments.size()) {
    					tournamentProfileNotStarted(ids.get((userInput-1)));
@@ -918,7 +924,7 @@ public class Datalayer {
 		   	}//for
 		   	System.out.println("["+(games.size()+1)+"] Back to main menu");
 
-		   	System.out.print("\nEnter selection: ");
+		   	System.out.print("\nSelect a game or go back: ");
 		   	Integer userInput = GetInput.readLineInt();
 		   	if(userInput<=games.size()) {
 		   		tournamentList("AND GameName=\""+games.get(userInput-1)+"\"");
@@ -1136,7 +1142,7 @@ public class Datalayer {
 		System.out.println("");
 	}//myTeamStatusTournament
 
-	public void teamRoster(String teamName) {//flag - add coaches
+	public void teamRoster(String teamName) {
 		//see team roster
 		System.out.println("--- "+teamName+"'s Roster ---");
 		try {
@@ -1321,6 +1327,25 @@ public class Datalayer {
 			}//switch
 	}//registerForTournament
 
+	public void addGameScores() {
+		//flag - finish
+	}//addGameScores
+
+	public void approveTeam(Integer tournamentID, String teamName) {
+		//tournament director approves a team to register for a tournament
+		try {
+					String query = "UPDATE tournamentregistration ";
+					query += "SET Status='Accepted' ";
+					query += "WHERE tournament_ID=? AND TeamName=?;";
+					PreparedStatement stmt = conn.prepareCall(query);
+					stmt.setInt(1,tournamentID);
+					stmt.setString(2,teamName);
+					stmt.execute();
+				} catch(SQLException e) {
+					e.printStackTrace();
+		}//catch
+	}//approveTeam
+
 	//
 	//~~~~~~~~~~~~~~~~~~~~ get user info ~~~~~~~~~~~~~~~~~~~~
 	//
@@ -1433,35 +1458,83 @@ public class Datalayer {
 		return results;
 	}//checkRegistrationStatus
 
-	public void pendingTeams() {
-		//see teams that are pending approval for each tournament
-		int id = 0;
+	public void pendingTeams() { // flag - change to select a tournament then approve a team
+		// select a tournament to see teams that are pending approval
+		ArrayList<Integer> tournamentIDs = new ArrayList<Integer>();
+		ArrayList<String> tournamentNames = new ArrayList<String>();
+		System.out.println("\n--- Tournaments where teams have pending registration ---");
+
 		try {
-			String query = "SELECT Tournament_ID, TournamentName ";
-			query += "FROM tournaments ";
-			query += "WHERE Director_ID=?;";
+			String query = "SELECT DISTINCT Tournament_ID, TournamentName ";
+			query += "FROM tournaments JOIN tournamentRegistration USING(Tournament_ID) ";
+			query += "WHERE Director_ID=? AND tournamentRegistration.Status='Pending';";
 			PreparedStatement stmt = conn.prepareCall(query);
 			stmt.setInt(1,roleID);
-			rs = stmt.executeQuery();//flag - add ability to approve teams
+			rs = stmt.executeQuery();
+
 			while(rs.next()) {
-				System.out.println("- "+rs.getString(2)+" -");
-				id = rs.getInt(1);
-				query = "SELECT TeamName, Status ";
-				query += "FROM tournamentregistration ";
-				query += "WHERE Tournament_ID=?;";
-				PreparedStatement stmt2 = conn.prepareCall(query);
-				stmt2.setInt(1,id);
+				tournamentNames.add(rs.getString(2));
+				tournamentIDs.add(rs.getInt(1));
+			}
 
-				ResultSet rs2 = stmt2.executeQuery();
-				while(rs2.next()) {
-					System.out.println(rs2.getString(1)+": "+rs2.getString(2));
-				}//while
+			for(int i=0; i<tournamentNames.size(); i++) {
+				System.out.println("["+(i+1)+"] "+tournamentNames.get(i));
+			}//for
+			System.out.println("["+(tournamentNames.size()+1)+"] Back");
 
-				System.out.println("");
-			}//while
+			System.out.print("\nSelect a tournament to check it's pending teams: ");
+			Integer userInput = GetInput.readLineInt();
+
+			if(userInput<=tournamentNames.size()) {
+				pendingTeamsByTournament(tournamentIDs.get(userInput-1), tournamentNames.get(userInput-1));
+			} else if(userInput>tournamentNames.size()+1) {
+				System.out.println("User input not recognized. Please try again");
+			}//else
+
 		} catch(SQLException e) {
 			e.printStackTrace();
 		}//catch
 	}//pendingTeams
+	public void pendingTeamsByTournament(Integer TournamentID, String tournamentName) {
+		//see teams that are pending approval
+		ArrayList<String> teams = new ArrayList<String>();
+		ArrayList<String> status = new ArrayList<String>();
+		try {
+			String query = "SELECT TeamName, Status ";
+			query += "FROM tournamentregistration ";
+			query += "WHERE Tournament_ID=? AND Status='Pending';";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,TournamentID);
+
+			rs = stmt.executeQuery();
+			while(rs.next()) {
+				teams.add(rs.getString(1));
+				status.add(rs.getString(2));
+			}//while
+
+			if(teams.size()>0) {
+				System.out.println("- "+tournamentName+"'s Pending Teams -");
+
+				for(int i=0; i<teams.size(); i++) {
+					System.out.println("["+(i+1)+"] "+teams.get(i));
+				}//for
+				System.out.println("["+(teams.size()+1)+"] Back");
+
+				System.out.print("\nSelect a team to approve: ");
+				Integer userInput = GetInput.readLineInt();
+				if(userInput<=teams.size()) {
+					if(status.get(userInput-1).equals("Pending")) {
+						approveTeam(TournamentID, (teams.get(userInput-1)));
+					} else if(userInput>teams.size()+1) {
+						System.out.println("User input not recognized. Please try again");
+					}//else
+				} else {
+					System.out.println("No pending teams for "+tournamentName);
+				}//else
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//pendingTeamsByTournament
 
 }
