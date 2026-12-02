@@ -154,33 +154,6 @@ END$$
 
 DELIMITER ;
 
--- gets the scores of the most recent games in a tournament
-DROP PROCEDURE IF EXISTS GetRecentGameScoresTournament;
-DELIMITER $$
-
-CREATE PROCEDURE GetRecentGameScoresTournament(
-    IN Tournament_ID_Input INT,
-    OUT Winner VARCHAR(100),
-    OUT Loser VARCHAR(100),
-    OUT WinnerScore INT,
-    OUT LoserScore INT
-) 
-BEGIN
-    DECLARE M_ID INT;
-
-    SELECT Match_ID INTO M_ID
-    FROM matches JOIN MatchResults USING(Match_ID)
-    WHERE MatchResults.Tournament_ID=Tournament_ID_Input 
-    AND status="Completed"
-    ORDER BY Match_Date DESC
-    LIMIT 1;	
-
-    CALL GetMatchWinner(M_ID,Winner,Loser,WinnerScore,LoserScore);
-
-END$$
-
-DELIMITER ;
-
 -- gets a schedule of upcoming games for a team
 DROP PROCEDURE IF EXISTS GetGameScheduleTeam;
 DELIMITER $$
@@ -354,6 +327,27 @@ BEGIN
         ORDER BY DateCreated DESC;
     END IF;
 END$$
+
+DELIMITER ;
+
+--check the registration status of a team for a tournament 
+DROP PROCEDURE IF EXISTS checkRegistrationStatus;
+DELIMITER $$
+
+CREATE PROCEDURE checkRegistrationStatus(
+	IN tournamentIDIN INT, 
+	IN TeamNameIN VARCHAR(100)
+)
+
+BEGIN 
+	IF EXISTS (SELECT Status FROM TournamentRegistration WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN) THEN
+        SELECT Status 
+        FROM TournamentRegistration 
+        WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN;
+    ELSE 
+        SELECT "N/A"; 
+    END IF;
+	END$$
 
 DELIMITER ;
 
