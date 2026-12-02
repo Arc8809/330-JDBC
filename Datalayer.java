@@ -16,6 +16,7 @@ import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 
+
 public class Datalayer {
 
    private Connection conn;
@@ -319,7 +320,8 @@ public class Datalayer {
    				System.out.println("[1] My profile");
    				System.out.println("[2] Create a tournament");
 			    System.out.println("[3] Tournament news");
-   				System.out.println("[4] Log out");
+      		   	System.out.println("[4] See teams with pending registration");
+   				System.out.println("[5] Log out");
          		String userInput = GetInput.readLine();
 
          	   	switch(userInput.toLowerCase()) {
@@ -343,6 +345,11 @@ public class Datalayer {
          		   			break;
 					case "4":
          			case "[4]":
+         			case "pending":
+         				pendingTeams();
+	   	    			break;
+	   	    		case "5":
+					case "[5]":
          			case "logout":
     				   		System.out.println("\nGoodbye!");
      						stillRunning = false;
@@ -373,7 +380,7 @@ public class Datalayer {
 					if(userType.equals("Player")&&!getPlayerTeam().equals("N/A")) {
 						System.out.println("Team: "+getPlayerTeam());
 					} else if(userType.equals("Coach")) {
-						System.out.println("Team: "+getCoachTeam());
+						System.out.println("Team: "+String.join(", ", getCoachTeam()));
 					}
 					System.out.println("Account type: "+userType);
 		   	} //if
@@ -639,6 +646,67 @@ public class Datalayer {
 		}//while
 	}//teamProfile
 
+	public void tournamentProfileNotStarted(Integer tournamentID) {
+			//displays a tournament that is open to registration's information
+			Boolean stillRunning=true;
+			String director = "Unknown";
+			String dates = "Unknown";
+   			String game = "Unknown";
+   			String name = "Unknown";
+
+			try {
+				String query = "SELECT TournamentName, DATE_FORMAT(StartDate,\"%a, %b %D\"), DATE_FORMAT(EndDate,\"%a, %b %D\"), GameName, FirstName, LastName ";
+				query += "FROM tournaments ";
+				query += "JOIN games USING(game_id) JOIN directors USING(director_id) JOIN useraccount USING(user_id) ";
+   				query += "WHERE tournament_ID=?";
+				PreparedStatement stmt = conn.prepareCall(query);
+				stmt.setInt(1,tournamentID);
+				rs = stmt.executeQuery();
+				if(rs.next()) {
+					name = rs.getString(1);
+					director = rs.getString(5)+" "+rs.getString(6);
+					dates = rs.getString(2)+"-"+rs.getString(3);
+					game = rs.getString(4);
+				}//if
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}//catch
+
+			while(stillRunning) {
+				System.out.println("\n---"+name+"---");
+				System.out.println("Run by: "+director);
+				System.out.println("Dates: "+dates);
+				System.out.println("Game: "+game);
+				myTeamStatusTournament(tournamentID);
+
+				System.out.println("[1] Teams already registered for the tournament");
+				System.out.println("[2] Register for tournament");
+				System.out.println("[3] Back to main menu");
+
+				String userInput = GetInput.readLine();
+
+				switch(userInput) {
+					case "1":
+					case "[1]":
+						ArrayList<String> teams = GetTournamentTeams(tournamentID);
+						for(int i=0;i<teams.size();i++) {
+							System.out.println("- "+teams.get(i));
+						}//for
+						break;
+					case "2":
+					case "[2]":
+						selectTeamToRegisterForTournament(name, tournamentID);
+						break;
+					case "3":
+					case "[3]":
+						stillRunning=false;
+						break;
+					default:
+						System.out.println("User input not recognized. Please try again.");
+				}//switch
+			}//while
+	}//tournamentProfileNotStarted
+
 
 	//
 	//~~~~~~~~~~~~~~~~~~~~ searches ~~~~~~~~~~~~~~~~~~~~
@@ -724,12 +792,134 @@ public class Datalayer {
 		} catch(SQLException e) {
 				e.printStackTrace();
 		}//catch
-	}
+	}//teamlist
 
 	public void tournamentSearch() {
-		System.out.println("Menu offering to search by sport, name, or director");
-	    System.out.println("Then a user can select a tournament, get information on it, and choose whether to add one of their teams\n");
+		System.out.println("\n--- Tournament Search ---");
+		System.out.println("[1] All tournaments");
+		System.out.println("[2] Search by tournament name");
+		System.out.println("[3] Search by director name");
+		System.out.println("[4] Search by game");
+		System.out.println("[5] Back to main menu");
+		String userInput = GetInput.readLine();
+		System.out.println("");
+
+		switch(userInput.toLowerCase()) {
+		   	case "1":
+		   	case "[1]":
+		   		System.out.println("\n--- All tournaments ---");
+				tournamentList("");
+				break;
+			case "2":
+			case "[2]":
+				System.out.print("Enter tournament name: ");
+				userInput = GetInput.readLine();
+
+				System.out.println("\n--- Search: "+userInput+" ---");
+				tournamentList("AND TournamentName LIKE \"%"+userInput+"%\"");
+				System.out.println("");
+				break;
+			case "3":
+			case "[3]":
+				System.out.print("Enter director name(first, last, or username): ");
+				userInput = GetInput.readLine();
+
+				System.out.println("\n--- Search: "+userInput+" ---");
+				tournamentList("AND firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\"");
+				System.out.println("");
+				break;
+			case "4":
+			case "[4]":
+				searchByGame();
+				break;
+			case "5":
+			case "[5]":
+				break;
+			default:
+				System.out.println("User input not recognized. Please try again.");
+		}//switch
    }//tournament search
+
+   public void tournamentList(String modifier) {
+   		try {
+   			ArrayList<String> tournaments = new ArrayList<String>();
+   			ArrayList<String> directors = new ArrayList<String>();
+   			ArrayList<String> dates = new ArrayList<String>();
+   			ArrayList<String> tGames = new ArrayList<String>();
+   			ArrayList<Integer> ids = new ArrayList<Integer>();
+
+   			String query = "SELECT TournamentName, DATE_FORMAT(StartDate,\"%a, %b %D\"), DATE_FORMAT(EndDate,\"%a, %b %D\"), GameName, FirstName, LastName, tournament_ID FROM tournaments ";
+   			query += "JOIN games USING(game_id) JOIN directors USING(director_id) JOIN useraccount USING(user_id) ";
+   			query += "WHERE Status=\"Registration Open\" ";
+   			query += modifier;
+   			PreparedStatement stmt = conn.prepareCall(query);
+   			rs = stmt.executeQuery();
+
+   			while(rs.next()) {
+   				String name = rs.getString(1);
+   				tournaments.add(name);
+   				String fname = rs.getString(5);
+   				String lname = rs.getString(6);
+   				directors.add(fname+" "+lname);
+   				String startDate = rs.getString(2);
+   				String endDate = rs.getString(3);
+   				dates.add(startDate+"-"+endDate);
+   				String game = rs.getString(4);
+   				tGames.add(game);
+   				Integer id = rs.getInt(7);
+   				ids.add(id);
+   			}//while
+
+   			if(tournaments.size()==0) {
+   				System.out.println("No tournaments found.");
+   			} else {
+   				for(int i=0; i<tournaments.size(); i++) {
+   					System.out.println("["+(i+1)+"] "+tournaments.get(i)+" - Director "+directors.get(i)+" | "+tGames.get(i)+" | "+dates.get(i));
+   				}//for
+   				System.out.println("["+(tournaments.size()+1)+"] Back to main menu");
+
+   				System.out.print("\nEnter selection: ");
+   				Integer userInput = GetInput.readLineInt();
+   				if(userInput<=tournaments.size()) {
+   					tournamentProfileNotStarted(ids.get((userInput-1)));
+   				} else if(userInput>tournaments.size()+1) {
+   					System.out.println("User input not recognized. Please try again");
+   				}//else
+   			}//else
+   		} catch(SQLException e) {
+   				e.printStackTrace();
+   		}//catch
+	}//tournamentlist
+
+	public void searchByGame() {
+		try {
+		   	ArrayList<String> games = new ArrayList<String>();
+
+		   	String query = "SELECT GameName FROM games";
+		   	PreparedStatement stmt = conn.prepareCall(query);
+		   	rs = stmt.executeQuery();
+
+		   	while(rs.next()) {
+		   		String game = rs.getString(1);
+		   		games.add(game);
+		   	}//while
+
+		    for(int i=0; i<games.size(); i++) {
+		   		System.out.println("["+(i+1)+"] "+games.get(i));
+		   	}//for
+		   	System.out.println("["+(games.size()+1)+"] Back to main menu");
+
+		   	System.out.print("\nEnter selection: ");
+		   	Integer userInput = GetInput.readLineInt();
+		   	if(userInput<=games.size()) {
+		   		tournamentList("AND GameName=\""+games.get(userInput-1)+"\"");
+		   	} else if(userInput>games.size()+1||userInput==0) {
+		   		System.out.println("User input not recognized. Please try again");
+		   	}//else
+		} catch(SQLException e) {
+		   	e.printStackTrace();
+   		}//catch
+	}//searchByGames
 
 
 	//
@@ -863,6 +1053,36 @@ public class Datalayer {
       }
    }//viewMyTeams
 
+   	public ArrayList<String> GetTournamentTeams(Integer tournamentID) {
+		//gets every team associated with a tournament
+		ArrayList<String> teams = new ArrayList<String>();
+		try {
+			String query = "SELECT TeamName FROM TournamentRegistration ";
+			query += "WHERE Tournament_ID=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,tournamentID);
+			rs = stmt.executeQuery();
+
+			while(rs.next()) {
+				teams.add(rs.getString(1));
+			} //while
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return teams;
+	}//GetTournamentTeams
+
+	public void myTeamStatusTournament(Integer tournamentID) {
+		//the status of teams that are in a given tournament
+		System.out.println("");
+		ArrayList<String> teams = getCoachTeam();
+
+		for(int i=0;i<teams.size();i++) {
+			System.out.println(teams.get(i)+": "+checkRegistrationStatus(tournamentID, teams.get(i)));
+		}//for
+		System.out.println("");
+	}//myTeamStatusTournament
+
 	//
 	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~
 	//
@@ -937,6 +1157,73 @@ public class Datalayer {
 		}//switch
 	}//leaveTeam
 
+	public void selectTeamToRegisterForTournament(String tournamentName, Integer id) {
+		//allows a coach to register for a tournament with one of their teams
+		ArrayList<String> teams = getCoachTeam();
+		ArrayList<String> filteredTeams = new ArrayList<String>();
+
+		System.out.println("--- Register for "+tournamentName+" ---");
+
+		for(int i=0;i<teams.size();i++) {
+			if(!isTeamOnTournament(id, teams.get(i))) {
+				filteredTeams.add(teams.get(i));
+			}//if
+		}//for
+
+		if(filteredTeams.size()==0) {
+			System.out.println("You do not have any teams available to register for this tournament");
+		} else {
+			for(int i=0;i<filteredTeams.size();i++) {
+				System.out.println("["+(i+1)+"] "+teams.get(i));
+			}//for
+
+			Integer userInput = GetInput.readLineInt();
+
+			if(userInput<=teams.size()) {
+					registerForTournament(teams.get(userInput-1),id,tournamentName);
+				} else if(userInput>teams.size()+1||userInput==0) {
+					System.out.println("User input not recognized. Please try again");
+			}//else
+
+		}//else
+
+	}//selectTeamToRegisterForTournament
+
+	public void registerForTournament(String TeamName, Integer tournamentID, String tournamentName) {
+			//team registers for tournament
+			System.out.println("Are you sure you would like to register "+TeamName+" for "+tournamentName+"?");
+			System.out.println("[Yes]");
+			System.out.println("[No]");
+			String userInput = GetInput.readLine();
+
+			switch(userInput.toLowerCase()) {
+				case "yes":
+				case "y":
+					//register
+					try {
+						String query = "INSERT INTO TournamentRegistration (Tournament_ID, TeamName, DateRegistered, Status) ";
+						query += "VALUES (?,?,CURRENT_DATE(),?) ";
+						PreparedStatement stmt = conn.prepareCall(query);
+						stmt.setInt(1,tournamentID);
+						stmt.setString(2,TeamName);
+						stmt.setString(3,"Pending");
+
+						stmt.execute();
+						System.out.println("OK! "+TeamName+" is registered for "+tournamentName+".\n");
+					} catch(SQLException e) {
+						e.printStackTrace();
+					}//catch
+					break;
+				case "no":
+				case "n":
+					//leave
+					System.out.println("OK! "+TeamName+" is not registered for "+tournamentName+".\n");
+					break;
+				default:
+	   				System.out.println("User input not recognized. Please try again.");
+			}//switch
+	}//registerForTournament
+
 	//
 	//~~~~~~~~~~~~~~~~~~~~ get user info ~~~~~~~~~~~~~~~~~~~~
 	//
@@ -1001,20 +1288,83 @@ public class Datalayer {
 		return "N/A";
 	}//getPlayerTeam
 
-	public String getCoachTeam() {
-			try {
-				String query = "SELECT TeamName FROM Teams ";
-				query += "WHERE Coach_ID=?;";
-				PreparedStatement stmt = conn.prepareCall(query);
-				stmt.setInt(1,roleID);
-				rs = stmt.executeQuery();
-				if(rs.next()) {
-					return rs.getString(1);
-				}//if
-			} catch(SQLException e) {
-				e.printStackTrace();
-			}//catch
-			return "N/A";
+	public ArrayList<String> getCoachTeam() {
+		ArrayList<String> teams = new ArrayList<String>();
+		try {
+			String query = "SELECT TeamName FROM Teams ";
+			query += "WHERE Coach_ID=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,roleID);
+			rs = stmt.executeQuery();
+			while(rs.next()) {
+				teams.add(rs.getString(1));
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return teams;
 	}//getCoachTeam
+
+	public Boolean isTeamOnTournament(Integer tournamentID, String TeamName) {
+		ArrayList<String> teams = GetTournamentTeams(tournamentID);
+		Boolean onTournament = false;
+
+		for(int i=0;i<teams.size();i++) {
+			if(TeamName.equals(teams.get(i))) {
+				onTournament = true;
+			}//if
+		}//if
+		return onTournament;
+	}//isTeamOnTournament
+
+	public String checkRegistrationStatus(Integer tournamentID, String TeamName) {
+		String results = "N/A";
+		try {
+			String query = "{CALL checkRegistrationStatus(?,?)}";
+			CallableStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,tournamentID);
+			stmt.setString(2,TeamName);
+			stmt.execute();
+			rs = stmt.getResultSet();
+
+			if(rs.next()) {
+				results = rs.getString(1);
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return results;
+	}//checkRegistrationStatus
+
+	public void pendingTeams() {
+		//see teams that are pending approval for each tournament
+		int id = 0;
+		try {
+			String query = "SELECT Tournament_ID, TournamentName ";
+			query += "FROM tournaments ";
+			query += "WHERE Director_ID=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,roleID);
+			rs = stmt.executeQuery();//flag - add ability to approve teams
+			while(rs.next()) {
+				System.out.println("- "+rs.getString(2)+" -");
+				id = rs.getInt(1);
+				query = "SELECT TeamName, Status ";
+				query += "FROM tournamentregistration ";
+				query += "WHERE Tournament_ID=?;";
+				PreparedStatement stmt2 = conn.prepareCall(query);
+				stmt2.setInt(1,id);
+
+				ResultSet rs2 = stmt2.executeQuery();
+				while(rs2.next()) {
+					System.out.println(rs2.getString(1)+": "+rs2.getString(2));
+				}//while
+
+				System.out.println("");
+			}//while
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//pendingTeams
 
 }
