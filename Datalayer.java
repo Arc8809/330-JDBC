@@ -435,11 +435,10 @@ public class Datalayer {
 
    public void myPlayerProfile() {
 		//a player account's personal profile
-	    userProfile(userID);
-
 	   Boolean stillRunning = true;
 
 	    while(stillRunning) {
+			userProfile(userID);
 	      	System.out.println("\nWhat is your next action?");
 		   	System.out.println("[1] Edit my information");
 		   	if(getPlayerTeam().equals("N/A")) {
@@ -481,11 +480,10 @@ public class Datalayer {
 
 	   public void myCoachProfile() {
 			//a coach account's personal profile
-	   	    userProfile(userID);
-
-	   	   Boolean stillRunning = true;
+	   	    Boolean stillRunning = true;
 
 	   	    while(stillRunning) {
+				userProfile(userID);
 	  		   	System.out.println("\nWhat is your next action?");
 	   	      	System.out.println("[1] Edit my information");
 	   		   	System.out.println("[2] See my teams");
@@ -514,11 +512,10 @@ public class Datalayer {
 
 	   public void myDirectorProfile() {
 			//a director account's personal profile
-	   	    userProfile(userID);
-
-	   	   Boolean stillRunning = true;
+	   	    Boolean stillRunning = true;
 
 	   	    while(stillRunning) {
+				userProfile(userID);
 	   	      	System.out.println("\nWhat is your next action?");
 	   		   	System.out.println("[1] Edit my information");
       		   	System.out.println("[2] See my tournaments");
@@ -578,10 +575,11 @@ public class Datalayer {
 		//displays all of a team's information
 		Boolean stillRunning=true;
 		String coach = "Unknown";
+		Integer coachID = 0;
 		String date = "Unknown";
 
 		try {
-			String query = "SELECT dateCreated, firstname, lastname ";
+			String query = "SELECT dateCreated, firstname, lastname, coaches.user_ID ";
 			query += "FROM teams JOIN coaches USING(coach_id) JOIN useraccount USING(user_id)";
 			query += "WHERE teamName=?;";
 			PreparedStatement stmt = conn.prepareCall(query);
@@ -590,6 +588,7 @@ public class Datalayer {
 			if(rs.next()) {
 				date = rs.getString(1);
 				coach = rs.getString(2)+" "+rs.getString(3);
+				coachID = rs.getInt(4);
 			}//if
 		} catch(SQLException e) {
 			e.printStackTrace();
@@ -603,15 +602,16 @@ public class Datalayer {
 			System.out.println("[1] See game schedule");
 			System.out.println("[2] See "+teamName+"'s tournaments");
 			System.out.println("[3] See team roster");
+			System.out.println("[4] "+coach+"'s profile");
 			if(userType.equals("Player")) {
 				if(getPlayerTeam().equals(teamName)) {
-					System.out.println("[4] Leave team");
+					System.out.println("[5] Leave team");
 				} else {
-					System.out.println("[4] Join team");
+					System.out.println("[5] Join team");
 				}
-				System.out.println("[5] Back to main menu");
+				System.out.println("[6] Back");
 			} else {
-				System.out.println("[4] Back to main menu");
+				System.out.println("[5] Back");
 			}
 			String userInput = GetInput.readLine();
 
@@ -622,7 +622,7 @@ public class Datalayer {
 					break;
 				case "2":
 				case "[2]":
-					teamTournaments();
+					teamTournaments(teamName);
 					break;
 				case "3":
 				case "[3]":
@@ -630,7 +630,11 @@ public class Datalayer {
 					break;
 				case "4":
 				case "[4]":
-					//if it's a player, either join or leave a team. otherwise go back to main menu
+					userProfile(coachID);
+					break;
+				case "5":
+				case "[5]":
+					//if it's a player, either join or leave a team. otherwise go back
 					if(userType.equals("Player")) {
 						if(getPlayerTeam().equals(teamName)) {
 							leaveTeam();
@@ -641,8 +645,8 @@ public class Datalayer {
 						stillRunning=false;
 					}//else
 					break;
-				case "5":
-				case "[5]":
+				case "6":
+				case "[6]":
 					stillRunning=false;
 					break;
 				default:
@@ -953,7 +957,7 @@ public class Datalayer {
 		}//catch
 	}//gameSchedule
 
-	public void gameScheduleTeam(String teamName) {
+	public void gameScheduleTeam(String teamName) {//flag - coming up blank
 			//Every game scheduled with the time, team, and opposing team
 			System.out.println("\n--- "+teamName+"'s Game Schedule ---");
 			try {
@@ -1011,13 +1015,40 @@ public class Datalayer {
 			}//catch
 	}//recentGamesTD
 
-	public void teamTournaments() {//flag - to do
-		//tournaments a team is currently participating in
-		//try {
-			System.out.println("To do");
-		//} catch(SQLException e) {
-		//	e.printStackTrace();
-		//}//catch
+	public void teamTournaments(String teamName) {
+		//shows tournaments a team is currently participating in, user can select one to see it's information
+		System.out.println("\n--- "+teamName+"'s tournaments ---");
+		ArrayList<String> tournaments = new ArrayList<String>();
+		ArrayList<Integer> ids = new ArrayList<Integer>();
+		try {
+			String query = "SELECT TournamentName, Tournament_ID ";
+			query += "FROM TournamentRegistration JOIN Tournaments USING(Tournament_ID) ";
+			query += "WHERE TeamName=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setString(1,teamName);
+			rs = stmt.executeQuery();
+
+			while(rs.next()) {
+				tournaments.add(rs.getString(1));
+				ids.add(rs.getInt(2));
+			} //while
+
+			for(int i=0;i<tournaments.size();i++) {
+				System.out.println("["+(i+1)+"] "+tournaments.get(i));
+			}//for
+			System.out.println("["+(tournaments.size()+1)+"] Back");
+
+			Integer userInput = GetInput.readLineInt();
+
+			if(userInput<=tournaments.size()) {
+				System.out.println(tournaments.get(userInput-1));
+				//tournamentProfile(ids.get(userInput-1)); flag - add back in once tournamentProfile exists
+			} else if(userInput>tournaments.size()+1||userInput==0) {
+				System.out.println("User input not recognized. Please try again");
+			}//else
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
 	}//teamTournaments
 
 	public void viewMyTeams() {
@@ -1090,7 +1121,7 @@ public class Datalayer {
 
 	public void teamRoster(String teamName) {//flag - add coaches
 		//see team roster
-		System.out.println("--- "+teamName+" ---");
+		System.out.println("--- "+teamName+"'s Roster ---");
 		try {
 			ArrayList<String> players = new ArrayList<String>();
 			ArrayList<Integer> ids = new ArrayList<Integer>();
