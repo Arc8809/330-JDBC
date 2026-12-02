@@ -388,6 +388,7 @@ VALUES
     (19, 'Director', 'Dan',       'Bogaard',     'shinyHead4ever',    '7c816708ff015453787c83c4d0c00ddf93357fd3'),
     (20, 'Director', 'Matt',      'Huenerfauth', 'Hauntthehouse24',   'afbeceb482e29420c3149552ba94d7ccfa1f058b');
 
+
 -- 2. ROLE-SPECIFIC RECORDS
 INSERT INTO Players (Player_ID, User_ID)
 VALUES
@@ -462,6 +463,15 @@ VALUES
     (505, 301, 7, 'Super Smash Competition',
      '2026-12-15', '2026-12-20', 'Registration Open');
 
+    (506, 301, 1, 'Valorant Winter Showdown',
+     '2026-11-01', '2026-11-08', 'Completed'),
+    (507, 302, 3, 'Overwatch Winter Clash',
+     '2026-11-10', '2026-11-20', 'Completed'),
+    (508, 301, 4, 'Call of Duty Pro Series',
+     '2026-12-01', '2026-12-10', 'In Progress'),
+    (509, 302, 5, 'GeoGuessr World Cup',
+     '2026-12-15', '2026-12-20', 'Registration Open');
+
 -- 7. TOURNAMENT REGISTRATIONS
 INSERT INTO TournamentRegistration
     (Registration_ID, Tournament_ID, TeamName, DateRegistered, Status)
@@ -474,6 +484,15 @@ VALUES
     (2006, 503, 'Overtime & Underpaid', '2026-10-02', 'Accepted'),
     (2007, 504, 'Team Nova',            '2026-11-01', 'Accepted'),
     (2008, 505, 'Overtime & Underpaid', '2026-11-02', 'Accepted');
+
+	(2009, 506, 'Team Nova', '2026-10-01', 'Accepted'),
+    (2010, 506, 'Phantom Esports', '2026-10-02', 'Accepted'),
+    (2011, 507, 'Payload Pros', '2026-10-15', 'Accepted'),
+    (2012, 507, 'Overtime & Underpaid', '2026-10-16', 'Accepted'),
+    (2013, 508, 'Rift Raiders', '2026-11-01', 'Accepted'),
+    (2014, 508, 'Blue Nexus', '2026-11-02', 'Accepted'),
+    (2015, 509, 'Team Nova', '2026-11-15', 'Accepted'),
+    (2016, 509, 'Payload Pros', '2026-11-16', 'Accepted');
 
 -- 8. MATCHES
 -- HomeTeamName and AwayTeamName reference Teams.TeamName.
@@ -494,6 +513,23 @@ VALUES
     (3006, 'Overtime & Underpaid', 'Payload Pros',         3,
      '2026-11-12 18:00:00', 503, 'Scheduled');
 
+    (3007, 'Team Nova', 'Phantom Esports', 1,
+     '2026-11-02 14:00:00', 'Completed'),
+    (3008, 'Phantom Esports', 'Team Nova', 1,
+     '2026-11-05 16:00:00', 'Completed'),
+    (3009, 'Payload Pros', 'Overtime & Underpaid', 3,
+     '2026-11-12 15:00:00', 'Completed'),
+    (3010, 'Overtime & Underpaid', 'Payload Pros', 3,
+     '2026-11-17 18:00:00', 'Completed'),
+    (3011, 'Rift Raiders', 'Blue Nexus', 4,
+     '2026-12-01 13:00:00', 'Completed'),
+    (3012, 'Blue Nexus', 'Rift Raiders', 4,
+     '2026-12-05 15:00:00', 'Scheduled'),
+    (3013, 'Team Nova', 'Payload Pros', 5,
+     '2026-12-16 12:00:00', 'Scheduled'),
+    (3014, 'Payload Pros', 'Team Nova', 5,
+     '2026-12-18 14:00:00', 'Scheduled');
+
 -- 9. TOURNAMENT RESULTS
 -- Only completed matches have result records in this sample.
 INSERT INTO MatchResults
@@ -502,6 +538,11 @@ VALUES
     (3001, 501, 1, 2),
     (3002, 501, 2, 3),
     (3005, 503, 1, 3);
+    (3007, 506, 1, 3),
+    (3008, 506, 2, 1),
+    (3009, 507, 2, 3),
+    (3010, 507, 3, 1),
+    (3011, 508, 1, 2);
 
 -- ============================================================
 -- ADDITIONAL SAMPLE DATA (Multi-team history, extra teams & matches)
