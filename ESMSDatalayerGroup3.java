@@ -33,7 +33,7 @@ public class ESMSDatalayerGroup3 {
 
    final String DEFAULT_DRIVER = "com.mysql.cj.jdbc.Driver";
 
-   public Datalayer(String user, String password, String database) {
+   public ESMSDatalayerGroup3(String user, String password, String database) {
       this.user = user;
       this.password = password;
       this.database = database;
