@@ -326,7 +326,7 @@ END$$
 
 DELIMITER ;
 
---check the registration status of a team for a tournament 
+-- check the registration status of a team for a tournament 
 DROP PROCEDURE IF EXISTS checkRegistrationStatus;
 DELIMITER $$
 
@@ -347,7 +347,7 @@ BEGIN
 
 DELIMITER ;
 
--- See the percentage of games a team wins
+-- determines the percentage of games a team has won
 DROP PROCEDURE IF EXISTS GetTeamWinRate;
 DELIMITER $$
 
@@ -356,35 +356,33 @@ CREATE PROCEDURE GetTeamWinRate(
 	OUT TeamWinRate DECIMAL(5,2)
 )
 
+
 BEGIN 
 	DECLARE TournamentWinTotal INT DEFAULT 0;
 	DECLARE TournamentsPlayedTotal INT DEFAULT 0;
 	
 	SELECT COUNT(*) INTO TournamentsPlayedTotal FROM Matches
-		WHERE (HomeTeamName = Team_Name_IP 
-			OR AwayTeamName = Team_Name_IP) 
--- want the calculation to be only for teams that have completed matches
+		WHERE (HomeTeamName = Team_Name_IP) 
+		OR (AwayTeamName = Team_Name_IP) 
+        -- want the calculation to be only for teams that have completed matches
 		AND Status = "Completed";
 		
 	SELECT COUNT(*) INTO TournamentWinTotal FROM Matches
-	JOIN MatchResults USING (Match_ID)
-			WHERE Status = "Completed"
+			WHERE Status = 'Completed'
 				AND (
-				 	(HomeTeamName = Team_Name_IP AND HomeTeamScore > AwayTeamScore) 
+				 	(HomeTeamName = Team_Name_IP AND HomeTeamName > AwayTeamName) 
 				OR 
-				 	(AwayTeamName = Team_Name_IP AND AwayTeamScore > HomeTeamScore) 
+				 	(AwayTeamName = Team_Name_IP AND AwayTeamName > HomeTeamName) 
 				);
 			
 		IF TournamentsPlayedTotal = 0 THEN SET TeamWinRate = 0;
--- win rate is the product the total number of games a team 
--- has won divided by the total number of games a team has played
--- multiplied by 100
 		ELSE SET TeamWinRate = (TournamentWinTotal / TournamentsPlayedTotal) * 100;
 		END IF;
 		
-	SELECT TeamWinRate AS "Team's Win Rate";
+	SELECT TeamWinRate AS "Team Win Rate";
 	
 	END$$
+
 DELIMITER ;
 
 -- ============================================================
