@@ -124,279 +124,62 @@ CREATE TABLE TournamentRegistration (
 
 -- gets the winner+loser name and scores 
 DROP PROCEDURE IF EXISTS GetMatchWinner;
-DELIMITER $$
-
-CREATE PROCEDURE GetMatchWinner(
-    IN Match_ID_Input INT
-) 
-BEGIN
-    DECLARE HomeScore INT;
-    DECLARE AwayScore INT;
-    DECLARE HomeName VARCHAR(100);
-    DECLARE AwayName VARCHAR(100);
-
-    -- getting team scores
-    SELECT HomeTeamName, AwayTeamName, HomeTeamScore, AwayTeamScore
-    INTO HomeName, AwayName, HomeScore, AwayScore
-    FROM MatchResults JOIN Matches USING(Match_ID)
-    WHERE Match_ID = Match_ID_Input;
-
-    -- determining higher score
-    IF HomeScore > AwayScore THEN
-        SELECT CONCAT(HomeName," vs ",AwayName) AS "Matchup", CONCAT(HomeScore,"-",AwayScore) AS "Scores", CONCAT(HomeName," wins!") AS "Winner";
-    ELSEIF HomeScore < AwayScore THEN
-        SELECT CONCAT(AwayName," vs ",HomeName) AS "Matchup", CONCAT(AwayScore,"-",HomeScore) AS "Scores", CONCAT(AwayName," wins!") AS "Winner";
-    ELSE
-        SELECT CONCAT(HomeName," vs ",AwayName) AS "Matchup", CONCAT(HomeScore,"-",AwayScore) AS "Scores", "It's a tie!" AS "Winner";
-    END IF; 
-
-END$$
+DELIMITER $$  CREATE PROCEDURE GetMatchWinner( IN Match_ID_Input INT ) BEGIN DECLARE HomeScore INT; DECLARE AwayScore INT; DECLARE HomeName VARCHAR(100); DECLARE AwayName VARCHAR(100);      -- getting team scores SELECT HomeTeamName, AwayTeamName, HomeTeamScore, AwayTeamScore INTO HomeName, AwayName, HomeScore, AwayScore FROM MatchResults JOIN Matches USING(Match_ID) WHERE Match_ID = Match_ID_Input;      -- determining higher score IF HomeScore > AwayScore THEN SELECT CONCAT(HomeName," vs ",AwayName) AS "Matchup", CONCAT(HomeScore,"-",AwayScore) AS "Scores", CONCAT(HomeName," wins!") AS "Winner"; ELSEIF HomeScore < AwayScore THEN SELECT CONCAT(AwayName," vs ",HomeName) AS "Matchup", CONCAT(AwayScore,"-",HomeScore) AS "Scores", CONCAT(AwayName," wins!") AS "Winner"; ELSE SELECT CONCAT(HomeName," vs ",AwayName) AS "Matchup", CONCAT(HomeScore,"-",AwayScore) AS "Scores", "It's a tie!" AS "Winner"; END IF;  END$$
 
 DELIMITER ;
 
 -- gets a schedule of upcoming games for a team
 DROP PROCEDURE IF EXISTS GetGameScheduleTeam;
-DELIMITER $$
-
-CREATE PROCEDURE GetGameScheduleTeam(
-    IN TeamNameIn VARCHAR(100)
-) 
-BEGIN
-    SELECT Match_Date, HomeTeamName, AwayTeamName, GameName
-    FROM matches JOIN games USING(Game_ID)
-    WHERE Status = "Scheduled"
-    AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn)
-    ORDER BY Match_Date;
-
-END$$
+DELIMITER $$  CREATE PROCEDURE GetGameScheduleTeam( IN TeamNameIn VARCHAR(100) ) BEGIN SELECT Match_Date, HomeTeamName, AwayTeamName, GameName FROM matches JOIN games USING(Game_ID) WHERE Status = "Scheduled" AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn) ORDER BY Match_Date;  END$$
 
 DELIMITER ;
 
 -- gets a history of games for a team
 DROP PROCEDURE IF EXISTS GetGameHistoryTeam;
-DELIMITER $$
-
-CREATE PROCEDURE GetGameHistoryTeam(
-    IN TeamNameIn VARCHAR(100)
-) 
-BEGIN
-    SELECT Match_Date, HomeTeamName, AwayTeamName, GameName
-    FROM matches JOIN games USING(Game_ID)
-    WHERE Status = "Completed"
-    AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn)
-    ORDER BY Match_Date DESC;
-
-END$$
+DELIMITER $$  CREATE PROCEDURE GetGameHistoryTeam( IN TeamNameIn VARCHAR(100) ) BEGIN SELECT Match_Date, HomeTeamName, AwayTeamName, GameName FROM matches JOIN games USING(Game_ID) WHERE Status = "Completed" AND (HomeTeamName = TeamNameIn OR AwayTeamName = TeamNameIn) ORDER BY Match_Date DESC;  END$$
 
 DELIMITER ;
 
 -- gets a schedule of upcoming games for a user
 DROP PROCEDURE IF EXISTS GetGameScheduleUser;
-DELIMITER $$
-
-CREATE PROCEDURE GetGameScheduleUser(
-    IN UserIDIn INT
-) 
-BEGIN
-    DECLARE uType VARCHAR(10);
-    DECLARE typeID INT;
-
-    SELECT UserType INTO uType
-    FROM useraccount
-    WHERE User_ID=UserIDIn;
-
-    IF uType="Player" THEN
-    SELECT Player_ID INTO typeID FROM Players WHERE User_ID=UserIDIn;
-
-    SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName
-    FROM matches JOIN games USING(Game_ID)
-    JOIN TeamMembership h ON h.TeamName=matches.HomeTeamName
-    JOIN TeamMembership a ON a.TeamName=matches.AwayTeamName
-    WHERE Status = "Scheduled"
-    AND (a.player_id = typeID OR h.player_id = typeID)
-    ORDER BY Match_Date;
-
-    ELSEIF uType="Coach" THEN
-        SELECT Coach_ID INTO typeID FROM Coaches WHERE User_ID=UserIDIn;
-
-        SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName
-        FROM matches JOIN games USING(Game_ID)
-        JOIN Teams h ON h.TeamName=matches.HomeTeamName
-        JOIN Teams a ON a.TeamName=matches.AwayTeamName
-        WHERE Status = "Scheduled"
-        AND (a.coach_id = typeID OR h.coach_id = typeID)
-        ORDER BY Match_Date;
-    END IF;
-
-END$$
+DELIMITER $$  CREATE PROCEDURE GetGameScheduleUser( IN UserIDIn INT ) BEGIN DECLARE uType VARCHAR(10); DECLARE typeID INT;      SELECT UserType INTO uType FROM useraccount WHERE User_ID=UserIDIn;      IF uType="Player" THEN SELECT Player_ID INTO typeID FROM Players WHERE User_ID=UserIDIn;          SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName FROM matches JOIN games USING(Game_ID) JOIN TeamMembership h ON h.TeamName=matches.HomeTeamName JOIN TeamMembership a ON a.TeamName=matches.AwayTeamName WHERE Status = "Scheduled" AND (a.player_id = typeID OR h.player_id = typeID) ORDER BY Match_Date;      ELSEIF uType="Coach" THEN SELECT Coach_ID INTO typeID FROM Coaches WHERE User_ID=UserIDIn;          SELECT DISTINCT Match_Date, HomeTeamName, AwayTeamName, GameName FROM matches JOIN games USING(Game_ID) JOIN Teams h ON h.TeamName=matches.HomeTeamName JOIN Teams a ON a.TeamName=matches.AwayTeamName WHERE Status = "Scheduled" AND (a.coach_id = typeID OR h.coach_id = typeID) ORDER BY Match_Date; END IF;  END$$
 
 DELIMITER ;
 
 -- allows a player to join a team
 DROP PROCEDURE IF EXISTS PlayerJoinsTeam;
-DELIMITER $$
-
-CREATE PROCEDURE PlayerJoinsTeam(
-    IN UserIDIn INT,
-    IN TeamNameIn VARCHAR(100)
-) 
-BEGIN
-    DECLARE playerID INT;
-    DECLARE CurrentTeam VARCHAR(100);
-
-    SELECT Player_ID INTO playerID
-    FROM Players
-    WHERE User_ID=UserIDIn;
-
-    SELECT TeamName INTO CurrentTeam
-    FROM TeamMembership
-    WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
-
-    IF CurrentTeam IS NULL OR CurrentTeam!=TeamNameIn THEN
-        UPDATE TeamMembership
-        SET DatePlayerLeft = CURRENT_DATE()
-        WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
-
-        INSERT INTO TeamMembership (Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft) 
-        VALUES (playerID, TeamNameIn, CURRENT_DATE(), NULL);
-    END IF;
-
-END$$
+DELIMITER $$  CREATE PROCEDURE PlayerJoinsTeam( IN UserIDIn INT, IN TeamNameIn VARCHAR(100) ) BEGIN DECLARE playerID INT; DECLARE CurrentTeam VARCHAR(100);      SELECT Player_ID INTO playerID FROM Players WHERE User_ID=UserIDIn;      SELECT TeamName INTO CurrentTeam FROM TeamMembership WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;      IF CurrentTeam IS NULL OR CurrentTeam!=TeamNameIn THEN UPDATE TeamMembership SET DatePlayerLeft = CURRENT_DATE() WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;          INSERT INTO TeamMembership (Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft) VALUES (playerID, TeamNameIn, CURRENT_DATE(), NULL); END IF;  END$$
 
 DELIMITER ;
 
 -- allows a player to leave a team
 DROP PROCEDURE IF EXISTS PlayerLeavesTeam;
-DELIMITER $$
-
-CREATE PROCEDURE PlayerLeavesTeam(
-    IN UserIDIn INT
-) 
-BEGIN
-    DECLARE playerID INT;
-    
-    SELECT Player_ID INTO playerID
-    FROM Players
-    WHERE User_ID=UserIDIn;
-
-    UPDATE TeamMembership
-    SET DatePlayerLeft = CURRENT_DATE()
-    WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;
-
-END$$
+DELIMITER $$  CREATE PROCEDURE PlayerLeavesTeam( IN UserIDIn INT ) BEGIN DECLARE playerID INT;  SELECT Player_ID INTO playerID FROM Players WHERE User_ID=UserIDIn;      UPDATE TeamMembership SET DatePlayerLeft = CURRENT_DATE() WHERE Player_ID=playerID AND DatePlayerLeft IS NULL;  END$$
 
 DELIMITER ;
 
 -- gets all teams a player (current & past) or coach is associated with
 DROP PROCEDURE IF EXISTS GetUserTeams;
-DELIMITER $$
-
-CREATE PROCEDURE GetUserTeams(
-    IN UserIDIn INT
-)
-BEGIN
-    DECLARE uType VARCHAR(10);
-    DECLARE typeID INT;
-
-    SELECT UserType INTO uType
-    FROM UserAccount
-    WHERE User_ID = UserIDIn;
-
-    IF uType = 'Player' THEN
-        SELECT Player_ID INTO typeID
-        FROM Players
-        WHERE User_ID = UserIDIn;
-
-        SELECT TeamName, DatePlayerJoined, DatePlayerLeft
-        FROM TeamMembership
-        WHERE Player_ID = typeID
-        ORDER BY DatePlayerLeft IS NULL DESC, DatePlayerJoined DESC;
-
-    ELSEIF uType = 'Coach' THEN
-        SELECT Coach_ID INTO typeID
-        FROM Coaches
-        WHERE User_ID = UserIDIn;
-
-        SELECT TeamName, DateCreated
-        FROM Teams
-        WHERE Coach_ID = typeID
-        ORDER BY DateCreated DESC;
-    END IF;
-END$$
+DELIMITER $$  CREATE PROCEDURE GetUserTeams( IN UserIDIn INT ) BEGIN DECLARE uType VARCHAR(10); DECLARE typeID INT;      SELECT UserType INTO uType FROM UserAccount WHERE User_ID = UserIDIn;      IF uType = 'Player' THEN SELECT Player_ID INTO typeID FROM Players WHERE User_ID = UserIDIn;          SELECT TeamName, DatePlayerJoined, DatePlayerLeft FROM TeamMembership WHERE Player_ID = typeID ORDER BY DatePlayerLeft IS NULL DESC, DatePlayerJoined DESC;      ELSEIF uType = 'Coach' THEN SELECT Coach_ID INTO typeID FROM Coaches WHERE User_ID = UserIDIn;          SELECT TeamName, DateCreated FROM Teams WHERE Coach_ID = typeID ORDER BY DateCreated DESC; END IF; END$$
 
 DELIMITER ;
 
 -- check the registration status of a team for a tournament 
 DROP PROCEDURE IF EXISTS checkRegistrationStatus;
-DELIMITER $$
-
-CREATE PROCEDURE checkRegistrationStatus(
-	IN tournamentIDIN INT, 
-	IN TeamNameIN VARCHAR(100)
-)
-
-BEGIN 
-	IF EXISTS (SELECT Status FROM TournamentRegistration WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN) THEN
-        SELECT Status 
-        FROM TournamentRegistration 
-        WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN;
-    ELSE 
-        SELECT "N/A"; 
-    END IF;
-	END$$
+DELIMITER $$  CREATE PROCEDURE checkRegistrationStatus( IN tournamentIDIN INT, IN TeamNameIN VARCHAR(100) ) BEGIN IF EXISTS (SELECT Status FROM TournamentRegistration WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN) THEN SELECT Status FROM TournamentRegistration WHERE tournament_ID=tournamentIDIN AND TeamName=TeamNameIN; ELSE SELECT "N/A"; END IF; END$$
 
 DELIMITER ;
 
 -- determines the percentage of games a team has won
 DROP PROCEDURE IF EXISTS GetTeamWinRate;
-DELIMITER $$
-
-CREATE PROCEDURE GetTeamWinRate(
-	IN Team_Name_IP varchar(100)
-)
-
-
-BEGIN 
-	DECLARE TournamentWinTotal INT DEFAULT 0;
-	DECLARE TournamentsPlayedTotal INT DEFAULT 0;
-
-    DECLARE TeamWinRate DECIMAL(5,2);
-	
-	SELECT COUNT(*) INTO TournamentsPlayedTotal FROM Matches
-		WHERE (HomeTeamName = Team_Name_IP) 
-		OR (AwayTeamName = Team_Name_IP) 
-        -- want the calculation to be only for teams that have completed matches
-		AND Status = "Completed";
-		
-	SELECT COUNT(*) INTO TournamentWinTotal FROM Matches
-			WHERE Status = 'Completed'
-				AND (
-				 	(HomeTeamName = Team_Name_IP AND HomeTeamName > AwayTeamName) 
-				OR 
-				 	(AwayTeamName = Team_Name_IP AND AwayTeamName > HomeTeamName) 
-				);
-			
-		IF TournamentsPlayedTotal = 0 THEN SET TeamWinRate = 0;
-		ELSE SET TeamWinRate = (TournamentWinTotal / TournamentsPlayedTotal) * 100;
-		END IF;
-		
-	SELECT TeamWinRate AS "Team Win Rate";
-	
-	END$$
+DELIMITER $$  CREATE PROCEDURE GetTeamWinRate( IN Team_Name_IP VARCHAR(100) ) BEGIN DECLARE MatchesWonTotal INT DEFAULT 0; DECLARE MatchesPlayedTotal INT DEFAULT 0; DECLARE TeamWinRate DECIMAL(5,2);      SELECT COUNT(*) INTO MatchesPlayedTotal FROM Matches WHERE (HomeTeamName = Team_Name_IP OR AwayTeamName = Team_Name_IP) AND Status = 'Completed';      SELECT COUNT(*) INTO MatchesWonTotal FROM Matches m JOIN MatchResults mr ON m.Match_ID = mr.Match_ID WHERE m.Status = 'Completed' AND ( (m.HomeTeamName = Team_Name_IP AND mr.HomeTeamScore > mr.AwayTeamScore) OR (m.AwayTeamName = Team_Name_IP AND mr.AwayTeamScore > mr.HomeTeamScore) );      IF MatchesPlayedTotal = 0 THEN SET TeamWinRate = 0.00; ELSE SET TeamWinRate = (MatchesWonTotal / MatchesPlayedTotal) * 100; END IF;      SELECT TeamWinRate AS "Team Win Rate"; END$$
 
 DELIMITER ;
 
 -- ============================================================
 -- Esports Organization Database
 -- Fictional/sample records created using ChatGPT. 
---
--- Password values are placeholders. Use securely generated
--- password hashes before using real accounts.
 -- ============================================================
-
--- Optional cleanup: uncomment to clear existing sample data.
--- Delete child records before parent records to respect foreign keys.
-
 
 -- 1. USER ACCOUNTS (Passwords are 'pass1', 'pass2', 'pass3', etc. matching the User_ID)
 INSERT INTO UserAccount
@@ -422,7 +205,6 @@ VALUES
     (18, 'Coach',    'Lee',       'Foster',      'lfoster',           '5a032830ea6db6e3f7117e2661968e74331f4f3a'),
     (19, 'Director', 'Dan',       'Bogaard',     'shinyHead4ever',    '7c816708ff015453787c83c4d0c00ddf93357fd3'),
     (20, 'Director', 'Matt',      'Huenerfauth', 'Hauntthehouse24',   'afbeceb482e29420c3149552ba94d7ccfa1f058b');
-
 
 -- 2. ROLE-SPECIFIC RECORDS
 INSERT INTO Players (Player_ID, User_ID)
@@ -452,7 +234,6 @@ VALUES
     (7, 'Super Smash Bros');
 
 -- 4. TEAMS
--- TeamName is the primary key in the supplied ERD.
 INSERT INTO Teams (TeamName, Coach_ID, DateCreated)
 VALUES
     ('Team Nova',              201, '2024-08-15'),
@@ -463,7 +244,6 @@ VALUES
     ('Overtime & Underpaid',   206, '2025-10-10');
 
 -- 5. TEAM MEMBERSHIPS
--- DatePlayerLeft is NULL for current team members.
 INSERT INTO TeamMembership
     (Membership_ID, Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft)
 VALUES
@@ -481,8 +261,6 @@ VALUES
     (1012, 112, 'Overtime & Underpaid', '2025-10-12', NULL);
 
 -- 6. TOURNAMENTS
--- Tournament IDs are unique. Dates/statuses are aligned with the
--- project timeline (current sample date: November 2026).
 INSERT INTO Tournaments
     (Tournament_ID, Director_ID, Game_ID, TournamentName,
      StartDate, EndDate, Status)
@@ -512,8 +290,6 @@ VALUES
     (2008, 505, 'Overtime & Underpaid', '2026-11-02', 'Accepted');
 
 -- 8. MATCHES
--- HomeTeamName and AwayTeamName reference Teams.TeamName.
--- Game_ID references Games.GameName.
 INSERT INTO Matches
     (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, Tournament_ID, Status)
 VALUES
@@ -531,7 +307,6 @@ VALUES
      '2026-11-12 18:00:00', 503, 'Scheduled');
 
 -- 9. TOURNAMENT RESULTS
--- Only completed matches have result records in this sample.
 INSERT INTO MatchResults
     (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore)
 VALUES
@@ -558,13 +333,11 @@ INSERT INTO Players (Player_ID, User_ID) VALUES
 INSERT INTO Coaches (Coach_ID, User_ID) VALUES
     (207, 25), (208, 26);
 
--- Extra teams (including a 2nd team for Coach 201 to test multi-team coaches)
 INSERT INTO Teams (TeamName, Coach_ID, DateCreated) VALUES
     ('Cyber Wolves', 207, '2025-11-01'),
     ('Pixel Titans', 208, '2025-11-05'),
     ('Nova Academy', 201, '2026-01-15');
 
--- Extra memberships (including past team history for Players 101 and 103)
 INSERT INTO TeamMembership (Membership_ID, Player_ID, TeamName, DatePlayerJoined, DatePlayerLeft) VALUES
     (1013, 113, 'Cyber Wolves', '2025-11-02', NULL),
     (1014, 114, 'Cyber Wolves', '2025-11-02', NULL),
@@ -576,7 +349,7 @@ INSERT INTO TeamMembership (Membership_ID, Player_ID, TeamName, DatePlayerJoined
 INSERT INTO Tournaments (Tournament_ID, Director_ID, Game_ID, TournamentName, StartDate, EndDate, Status) VALUES
     (506, 302, 4, '2026 Call of Duty Winter Brawl', '2026-11-20', '2026-12-10', 'In Progress'),
     (507, 301, 6, 'Tetris Speedrun Open', '2026-10-01', '2026-10-10', 'Completed'),
-	(508, 301, 4, 'Call of Duty Pro Series', '2026-12-01', '2026-12-10', 'Registration Open'),
+    (508, 301, 4, 'Call of Duty Pro Series', '2026-12-01', '2026-12-10', 'Registration Open'),
     (509, 302, 5, 'GeoGuessr World Cup', '2026-12-15', '2026-12-20', 'Registration Open');
 
 INSERT INTO TournamentRegistration (Registration_ID, Tournament_ID, TeamName, DateRegistered, Status) VALUES
@@ -594,6 +367,5 @@ INSERT INTO Matches (Match_ID, HomeTeamName, AwayTeamName, Game_ID, Match_Date, 
 INSERT INTO MatchResults (Match_ID, Tournament_ID, AwayTeamScore, HomeTeamScore) VALUES
     (3007, 506, 2, 3),
     (3009, 507, 1, 4);
-    
--- END OF SAMPLE DATA
 
+-- END OF SAMPLE DATA
