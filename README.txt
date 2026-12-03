@@ -10,3 +10,7 @@ username: root
 password:student
 Database:ESMS
 
+Afterwards you will see a menu 
+
+you can interact with any part of the menu by inputting the corresponding number. Follow the instructions that proceed 
+and can find all credentials required in the documentation file provided.
