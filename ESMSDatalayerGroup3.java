@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.util.regex.Pattern;
 
 
-public class Datalayer {
+public class ESMSDatalayerGroup3 {
 
    private Connection conn;
    private PreparedStatement pstmt;
@@ -1133,10 +1133,12 @@ public class Datalayer {
 		//the status of teams that are in a given tournament
 		System.out.println("");
 		ArrayList<String> teams = getCoachTeam();
-
 		for(int i=0;i<teams.size();i++) {
-			System.out.println(teams.get(i)+": "+checkRegistrationStatus(tournamentID, teams.get(i)));
-		}//for
+		    String status = checkRegistrationStatus(tournamentID, teams.get(i));
+		    if(status.equals("Pending") || status.equals("Accepted")) {
+		        System.out.println(teams.get(i)+": "+status);
+		    }//if
+    	}//for
 		System.out.println("");
 	}//myTeamStatusTournament
 
@@ -1250,7 +1252,7 @@ public class Datalayer {
 			System.out.println("\nError, tournament could not be created");   	
 			e.printStackTrace();
 			}
-	}
+	}//createtournament
 
 	public void addMatch(Integer TournamentID, String homeTeam, String awayTeam, Integer game, String date) {
 		//flag - finish
