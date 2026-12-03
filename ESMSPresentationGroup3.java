@@ -11,10 +11,10 @@ Patton, Destiny
 Weil, Dan
 */
 
-public class Presentationlayer {
+public class ESMSPresentationGroup3 {
    Datalayer db;
 
-   public Presentationlayer() {
+   public ESMSPresentationGroup3() {
       System.out.println("Connecting to Database...");
 
       System.out.print("Enter username [root]: ");
@@ -33,7 +33,7 @@ public class Presentationlayer {
          database = "ESMS";
       } 
 
-      db = new Datalayer(userName, password, database);
+      db = new ESMSDatalayerGroup3(userName, password, database);
       
       if (db.connect()) {
          runMenu();
