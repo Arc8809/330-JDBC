@@ -11,11 +11,11 @@ Patton, Destiny
 Weil, Dan
 */
 
-import java.sql.*;
 import java.math.BigInteger;
 import java.security.MessageDigest;
-import java.util.ArrayList;
+import java.sql.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.regex.Pattern;
 
 
@@ -1190,7 +1190,38 @@ public class ESMSDatalayerGroup3 {
 	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~
 	//
 	public void createTeam() {
-			System.out.println("Process to create a team\n");
+		try{
+		// Coach is creating a team 
+			System.out.println("--- Create a new team ---");
+			System.out.print("Enter team name: ");
+			String teamName = GetInput.readLine().trim();
+
+			if (teamName.isEmpty()) {
+				System.out.println("Error, must enter a valid team name");
+				return;
+			}
+
+		 	String query = "INSERT INTO Teams (TeamName, Coach_ID, DateCreated) ";
+      		query += "VALUES (?, ?, CURRENT_DATE())";
+
+			PreparedStatement insertStmt = conn.prepareStatement(query);
+
+			insertStmt.setString(1, teamName);
+			insertStmt.setInt(2, roleID);
+
+			int rows = insertStmt.executeUpdate();
+
+			if (rows > 0) {
+				System.out.println("\nSuccess! " + teamName + " has been created.");
+			}
+
+			insertStmt.close();
+
+    } catch (SQLException e) {
+        System.out.println("\nError creating team.");
+        System.out.println("Error Type: " + e.getMessage());
+    }
+
 	}//createteam
 
 	public void createTournament() {
@@ -1198,7 +1229,7 @@ public class ESMSDatalayerGroup3 {
 			//tournament directors create a tournament
 			System.out.println("\n--- Create a Tournament ---");
 			System.out.print("Enter tournament name: ");
-			String tournamentName = GetInput.readLine();
+			String tournamentName = GetInput.readLine().trim();
 
 			if (tournamentName.isEmpty()) {
 				System.out.println("Error, must enter tournament name");

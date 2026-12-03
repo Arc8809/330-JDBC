@@ -12,7 +12,7 @@ Weil, Dan
 */
 
 public class ESMSPresentationGroup3 {
-   Datalayer db;
+   ESMSDatalayerGroup3 db;
 
    public ESMSPresentationGroup3() {
       System.out.println("Connecting to Database...");
@@ -100,6 +100,6 @@ public class ESMSPresentationGroup3 {
    }
 
    public static void main(String[] args) {
-      new Presentationlayer();
+      new ESMSPresentationGroup3();
    }
 }
