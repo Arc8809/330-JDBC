@@ -15,6 +15,8 @@ import java.sql.*;
 import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.time.LocalDate;
+import java.util.regex.Pattern;
 
 
 public class Datalayer {
@@ -352,7 +354,7 @@ public class Datalayer {
 	   	    		case "5":
 					case "[5]":
 					case "manage":
-				   		addGameScores();
+				   		addMatchToTournament();
          		   		break;
 	   	    		case "6":
 					case "[6]":
@@ -453,7 +455,7 @@ public class Datalayer {
       			System.out.println("[2] See "+getPlayerTeam()+"'s Profile");
 			}
 		   	System.out.println("[3] See my team history");
-			System.out.println("[4] Back to main menu");
+			System.out.println("[4] Back");
       		String userInput = GetInput.readLine();
 
 	   		switch(userInput.toLowerCase()) {
@@ -493,7 +495,7 @@ public class Datalayer {
 	  		   	System.out.println("\nWhat is your next action?");
 	   	      	System.out.println("[1] Edit my information");
 	   		   	System.out.println("[2] See my teams");
-      		   	System.out.println("[3] Back to main menu");
+      		   	System.out.println("[3] Back");
 	   	      	String userInput = GetInput.readLine();
 
 	   	      	switch(userInput.toLowerCase()) {
@@ -524,8 +526,7 @@ public class Datalayer {
 				userProfile(userID);
 	   	      	System.out.println("\nWhat is your next action?");
 	   		   	System.out.println("[1] Edit my information");
-      		   	System.out.println("[2] See my tournaments");
-	   	      	System.out.println("[3] Back to main menu");
+      		   	System.out.println("[2] Back");
 	   		   	String userInput = GetInput.readLine();
 
 	   	    	switch(userInput.toLowerCase()) {
@@ -535,10 +536,6 @@ public class Datalayer {
 	   	      		   		break;
 	   	      		case "2":
 	   	       		case "[2]":
-	  		   				System.out.println("List of tournaments the director is in charge of");
-   	      				   	break;
-	   	      		case "3":
-	   	    		case "[3]":
 	   	      				stillRunning = false;
 	   	      				//Goes back to the main menu
 	   	      		   		break;
@@ -696,7 +693,7 @@ public class Datalayer {
 
 				System.out.println("[1] Teams already registered for the tournament");
 				System.out.println("[2] Register for tournament");
-				System.out.println("[3] Back to main menu");
+				System.out.println("[3] Back");
 
 				String userInput = GetInput.readLine();
 
@@ -733,7 +730,7 @@ public class Datalayer {
 		System.out.println("[1] All teams");
 		System.out.println("[2] Search by team name");
 		System.out.println("[3] Search by coach name");
-		System.out.println("[4] Back to main menu");
+		System.out.println("[4] Back");
 		String userInput = GetInput.readLine();
 		System.out.println("");
 
@@ -794,7 +791,7 @@ public class Datalayer {
 				for(int i=0; i<teams.size(); i++) {
 					System.out.println("["+(i+1)+"] "+teams.get(i)+" - Coach "+coaches.get(i));
 				}//for
-				System.out.println("["+(teams.size()+1)+"] Back to main menu");
+				System.out.println("["+(teams.size()+1)+"] Back");
 
 				System.out.print("\nSelect a team or go back: ");
 				Integer userInput = GetInput.readLineInt();
@@ -815,7 +812,7 @@ public class Datalayer {
 		System.out.println("[2] Search by tournament name");
 		System.out.println("[3] Search by director name");
 		System.out.println("[4] Search by game");
-		System.out.println("[5] Back to main menu");
+		System.out.println("[5] Back");
 		String userInput = GetInput.readLine();
 		System.out.println("");
 
@@ -840,7 +837,7 @@ public class Datalayer {
 				userInput = GetInput.readLine();
 
 				System.out.println("\n--- Search: "+userInput+" ---");
-				tournamentList("AND firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\"");
+				tournamentList("AND (firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\")");
 				System.out.println("");
 				break;
 			case "4":
@@ -891,7 +888,7 @@ public class Datalayer {
    				for(int i=0; i<tournaments.size(); i++) {
    					System.out.println("["+(i+1)+"] "+tournaments.get(i)+" - Director "+directors.get(i)+" | "+tGames.get(i)+" | "+dates.get(i));
    				}//for
-   				System.out.println("["+(tournaments.size()+1)+"] Back to main menu");
+   				System.out.println("["+(tournaments.size()+1)+"] Back");
 
    				System.out.print("\nSelect a tournament or go back: ");
    				Integer userInput = GetInput.readLineInt();
@@ -922,7 +919,7 @@ public class Datalayer {
 		    for(int i=0; i<games.size(); i++) {
 		   		System.out.println("["+(i+1)+"] "+games.get(i));
 		   	}//for
-		   	System.out.println("["+(games.size()+1)+"] Back to main menu");
+		   	System.out.println("["+(games.size()+1)+"] Back");
 
 		   	System.out.print("\nSelect a game or go back: ");
 		   	Integer userInput = GetInput.readLineInt();
@@ -1040,7 +1037,7 @@ public class Datalayer {
 
 	public void teamTournaments(String teamName) {
 		//shows tournaments a team is currently participating in, user can select one to see it's information
-		System.out.println("\n--- "+teamName+"'s tournaments ---");
+		System.out.println("\n--- "+teamName+"'s Tournaments ---");
 		ArrayList<String> tournaments = new ArrayList<String>();
 		ArrayList<Integer> ids = new ArrayList<Integer>();
 		try {
@@ -1061,6 +1058,7 @@ public class Datalayer {
 			}//for
 			System.out.println("["+(tournaments.size()+1)+"] Back");
 
+			System.out.print("Select a tournament to see it's page: ");
 			Integer userInput = GetInput.readLineInt();
 
 			if(userInput<=tournaments.size()) {
@@ -1170,7 +1168,7 @@ public class Datalayer {
 						for(int i=0; i<players.size(); i++) {
 							System.out.println("["+(i+1)+"] "+players.get(i));
 						}//for
-						System.out.println("["+(players.size()+1)+"] Back to main menu");
+						System.out.println("["+(players.size()+1)+"] Back");
 
 						System.out.print("\nSelect a team member to go to their profile: ");
 						Integer userInput = GetInput.readLineInt();
@@ -1196,6 +1194,26 @@ public class Datalayer {
 	public void createTournament() {
 			System.out.println("Process to create a tournament\n");
 	}//createtournament
+
+	public void addMatch(Integer TournamentID, String homeTeam, String awayTeam, Integer game, String date) {
+		//flag - finish
+		//adds a match to a given tournament
+		try {
+			String query = "INSERT INTO Matches (HomeTeamName, AwayTeamName, Game_ID, Tournament_ID, Match_Date, Status) ";
+			query += "VALUES (?,?,?,?,?,'Scheduled') ";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(4,TournamentID);
+			stmt.setString(1,homeTeam);
+			stmt.setString(2,awayTeam);
+			stmt.setInt(3,game);
+			stmt.setObject(5, LocalDate.parse(date, java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+
+			stmt.execute();
+			System.out.println("OK! "+homeTeam+" vs "+awayTeam+" match was created.\n");
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//add match
 
 	public void joinTeam(String newTeam) {
 		//player switches their team
@@ -1277,13 +1295,13 @@ public class Datalayer {
 			System.out.println("You do not have any teams available to register for this tournament");
 		} else {
 			for(int i=0;i<filteredTeams.size();i++) {
-				System.out.println("["+(i+1)+"] "+teams.get(i));
+				System.out.println("["+(i+1)+"] "+filteredTeams.get(i));
 			}//for
 
 			Integer userInput = GetInput.readLineInt();
 
 			if(userInput<=teams.size()) {
-					registerForTournament(teams.get(userInput-1),id,tournamentName);
+					registerForTournament(filteredTeams.get(userInput-1),id,tournamentName);
 				} else if(userInput>teams.size()+1||userInput==0) {
 					System.out.println("User input not recognized. Please try again");
 			}//else
@@ -1327,9 +1345,154 @@ public class Datalayer {
 			}//switch
 	}//registerForTournament
 
-	public void addGameScores() {
-		//flag - finish
-	}//addGameScores
+	public void addMatchToTournament() {
+		// Create a game for a tournament
+		ArrayList<Integer> tournamentIDs = new ArrayList<Integer>();
+		ArrayList<String> tournamentNames = new ArrayList<String>();
+		System.out.println("\n--- My Tournaments ---");
+
+		try {
+			String query = "SELECT Tournament_ID, TournamentName ";
+			query += "FROM tournaments ";
+			query += "WHERE Director_ID=?;";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,roleID);
+			rs = stmt.executeQuery();
+
+			while(rs.next()) {
+				tournamentNames.add(rs.getString(2));
+				tournamentIDs.add(rs.getInt(1));
+			}
+
+			for(int i=0; i<tournamentNames.size(); i++) {
+				System.out.println("["+(i+1)+"] "+tournamentNames.get(i));
+			}//for
+			System.out.println("["+(tournamentNames.size()+1)+"] Back");
+
+			System.out.print("\nSelect a tournament to add a game: ");
+			Integer userInput = GetInput.readLineInt();
+
+			if(userInput<=tournamentNames.size()) {
+				selectTeamToAddMatch(tournamentIDs.get(userInput-1), tournamentNames.get(userInput-1));
+			} else if(userInput>tournamentNames.size()+1) {
+				System.out.println("User input not recognized. Please try again");
+			}//else
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//addMatchToTournament
+
+	public void selectTeamToAddMatch(Integer TournamentID, String tournamentName) {
+		//select a team in a given tournament to add a match to
+		System.out.println("\n--- Teams Registered For"+tournamentName+" ---");
+		//flag - have them select two teams(from a pre-provided list), if they try to select two of the same stop them
+		//then they select a game and a date(idk how to format that nice)
+		//the date cannot be in the past or before the date the tournament starts
+		ArrayList<String> teams = new ArrayList<String>();
+		ArrayList<String> games = new ArrayList<String>();
+		ArrayList<Integer> gameIDs = new ArrayList<Integer>();
+		try {
+			//get teams
+			String query = "SELECT TeamName ";
+			query += "FROM tournamentregistration ";
+			query += "WHERE Tournament_ID=? AND Status='Accepted';";
+			PreparedStatement stmt = conn.prepareCall(query);
+			stmt.setInt(1,TournamentID);
+
+			rs = stmt.executeQuery();
+			while(rs.next()) {
+				teams.add(rs.getString(1));
+			}//while
+
+			//get games
+			query = "SELECT GameName, Game_ID ";
+			query += "FROM games;";
+			PreparedStatement stmt2 = conn.prepareCall(query);
+
+			ResultSet rs2 = stmt2.executeQuery();
+			while(rs2.next()) {
+				games.add(rs2.getString(1));
+				gameIDs.add(rs2.getInt(2));
+			}//while
+
+			String hTeam = "";
+			String aTeam = "";
+			Integer game = 1;
+			String date = "";
+			if(teams.size()>1) {
+				System.out.println("- "+tournamentName+"'s Pending Teams -");
+
+				for(int i=0; i<teams.size(); i++) {
+					System.out.println("["+(i+1)+"] "+teams.get(i));
+				}//for
+
+				Boolean loopRunning=true;
+				Integer userInput = 0;
+				while(loopRunning) {
+					System.out.print("\nSelect home team: ");
+					userInput = GetInput.readLineInt();
+
+					if(userInput<=teams.size()) {
+						hTeam=teams.get(userInput-1);
+						loopRunning=false;
+					} else if(userInput>teams.size()+1) {
+						System.out.println("User input not recognized. Please try again");
+					} //else
+				}//while
+
+				loopRunning=true;
+				while(loopRunning) {
+					System.out.print("Select away team: ");
+					userInput = GetInput.readLineInt();
+					if (userInput < 1 || userInput > teams.size()) {
+					    System.out.println("User input not recognized. Please try again");
+					} else if (teams.get(userInput-1).equals(hTeam)) {
+					    System.out.println("Please select a different team for your away team");
+					} else {
+					    aTeam = teams.get(userInput-1);
+					    loopRunning = false;
+					}//else
+				}//while
+
+
+				for(int i=0; i<games.size(); i++) {
+					System.out.println("["+(i+1)+"] "+games.get(i));
+				}//for
+
+				loopRunning=true;
+				while(loopRunning) {
+					System.out.print("Select game: ");
+					userInput = GetInput.readLineInt();
+					if(userInput<=games.size()) {
+						game=gameIDs.get(userInput-1);
+						loopRunning=false;
+					} else if(userInput>games.size()+1) {
+						System.out.println("User input not recognized. Please try again");
+					} //else
+				}//while
+
+				loopRunning=true;
+				Pattern DATE_PATTERN = Pattern.compile("^(0[1-9]|[12]\\d|3[01])/(0[1-9]|1[0-2])/\\d{4}$");
+
+				while(loopRunning) {
+					System.out.print("Please enter date(DD/MM/YYYY): ");
+					String userInputDate = GetInput.readLine();
+					if(!DATE_PATTERN.matcher(userInputDate).matches()) {
+						System.out.println("Please make sure your date is in the format DD/MM/YYYY");
+					} else {
+						date=userInputDate;
+						loopRunning=false;
+					}//else
+				}//while
+
+				addMatch(TournamentID, hTeam, aTeam, game, date);
+			} else {
+				System.out.println("Not enough teams registered for "+tournamentName);
+			}//else
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+	}//selectTeamToaddMatch
 
 	public void approveTeam(Integer tournamentID, String teamName) {
 		//tournament director approves a team to register for a tournament
@@ -1341,6 +1504,8 @@ public class Datalayer {
 					stmt.setInt(1,tournamentID);
 					stmt.setString(2,teamName);
 					stmt.execute();
+
+					System.out.println("\n"+teamName+" approved!");
 				} catch(SQLException e) {
 					e.printStackTrace();
 		}//catch
@@ -1458,11 +1623,11 @@ public class Datalayer {
 		return results;
 	}//checkRegistrationStatus
 
-	public void pendingTeams() { // flag - change to select a tournament then approve a team
+	public void pendingTeams() {
 		// select a tournament to see teams that are pending approval
 		ArrayList<Integer> tournamentIDs = new ArrayList<Integer>();
 		ArrayList<String> tournamentNames = new ArrayList<String>();
-		System.out.println("\n--- Tournaments where teams have pending registration ---");
+		System.out.println("\n--- Tournaments With Teams Awaiting Registration ---");
 
 		try {
 			String query = "SELECT DISTINCT Tournament_ID, TournamentName ";
@@ -1495,6 +1660,7 @@ public class Datalayer {
 			e.printStackTrace();
 		}//catch
 	}//pendingTeams
+
 	public void pendingTeamsByTournament(Integer TournamentID, String tournamentName) {
 		//see teams that are pending approval
 		ArrayList<String> teams = new ArrayList<String>();
