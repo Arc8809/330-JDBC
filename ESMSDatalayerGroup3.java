@@ -17,6 +17,7 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.regex.Pattern;
+import java.util.Objects;
 
 
 public class ESMSDatalayerGroup3 {
@@ -601,6 +602,7 @@ public class ESMSDatalayerGroup3 {
 			System.out.println("\n---"+teamName+"---");
 			System.out.println("Created: "+date);
 			System.out.println("Coached by: "+coach);
+			System.out.println("Win rate: "+winRate(teamName)+"\n");
 
 			System.out.println("[1] See game schedule");
 			System.out.println("[2] See "+teamName+"'s tournaments");
@@ -734,6 +736,7 @@ public class ESMSDatalayerGroup3 {
 		String userInput = GetInput.readLine();
 		System.out.println("");
 
+		String like = "";
 		switch(userInput.toLowerCase()) {
 		   	case "1":
 		   	case "[1]":
@@ -746,7 +749,8 @@ public class ESMSDatalayerGroup3 {
 		   		userInput = GetInput.readLine();
 
 		   		System.out.println("\n--- Search: "+userInput+" ---");
-		   		teamList("WHERE TeamName LIKE \"%"+userInput+"%\"");
+		   		like = "%" + userInput + "%";
+		   		teamList("WHERE TeamName LIKE ? ",like);
 		   		System.out.println("");
 		   		break;
 		   	case "3":
@@ -755,8 +759,10 @@ public class ESMSDatalayerGroup3 {
 				userInput = GetInput.readLine();
 
 				System.out.println("\n--- Search: "+userInput+" ---");
-				teamList("WHERE firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\"");
-		   		System.out.println("");
+				System.out.println("\n--- Search: "+userInput+" ---");
+				like = "%" + userInput + "%";
+				teamList("WHERE firstname LIKE ? OR lastname LIKE ? OR username LIKE ? ", like, like, like);
+				System.out.println("");
 		   		break;
 		   	case "4":
 		   	case "[4]":
@@ -766,16 +772,19 @@ public class ESMSDatalayerGroup3 {
 		}//switch
 	}//teamsearch
 
-	public void teamList(String modifier) {
-		try {
-			ArrayList<String> teams = new ArrayList<String>();
-			ArrayList<String> coaches = new ArrayList<String>();
+	public void teamList(String modifier, String... likes) {
+	    try {
+	        ArrayList<String> teams = new ArrayList<String>();
+	        ArrayList<String> coaches = new ArrayList<String>();
 
-			String query = "SELECT TeamName, firstname, lastname FROM teams ";
-			query += "JOIN coaches USING(coach_id) JOIN useraccount USING(user_id) ";
-			query += modifier;
-			PreparedStatement stmt = conn.prepareCall(query);
-			rs = stmt.executeQuery();
+	        String query = "SELECT TeamName, firstname, lastname FROM teams ";
+	        query += "JOIN coaches USING(coach_id) JOIN useraccount USING(user_id) ";
+	        query += modifier;
+	        PreparedStatement stmt = conn.prepareStatement(query);
+	        for (int i = 0; i < likes.length; i++) {
+	            stmt.setString(i + 1, likes[i]);
+	        }
+        rs = stmt.executeQuery();
 
 			while(rs.next()) {
 				String name = rs.getString(1);
@@ -816,6 +825,7 @@ public class ESMSDatalayerGroup3 {
 		String userInput = GetInput.readLine();
 		System.out.println("");
 
+		String like = "";
 		switch(userInput.toLowerCase()) {
 		   	case "1":
 		   	case "[1]":
@@ -828,7 +838,8 @@ public class ESMSDatalayerGroup3 {
 				userInput = GetInput.readLine();
 
 				System.out.println("\n--- Search: "+userInput+" ---");
-				tournamentList("AND TournamentName LIKE \"%"+userInput+"%\"");
+				like = "%"+userInput+"%";
+				tournamentList("AND TournamentName LIKE ? ", like);
 				System.out.println("");
 				break;
 			case "3":
@@ -837,7 +848,8 @@ public class ESMSDatalayerGroup3 {
 				userInput = GetInput.readLine();
 
 				System.out.println("\n--- Search: "+userInput+" ---");
-				tournamentList("AND (firstname LIKE \"%"+userInput+"%\" or lastname LIKE \"%"+userInput+"%\" or username LIKE \"%"+userInput+"%\")");
+				like = "%"+userInput+"%";
+				tournamentList("AND (firstname LIKE ? or lastname LIKE ? or username LIKE ?) ", like, like, like);
 				System.out.println("");
 				break;
 			case "4":
@@ -852,7 +864,7 @@ public class ESMSDatalayerGroup3 {
 		}//switch
    }//tournament search
 
-   public void tournamentList(String modifier) {//flag - coming up blank
+   public void tournamentList(String modifier, String... likes) {
    		try {
    			ArrayList<String> tournaments = new ArrayList<String>();
    			ArrayList<String> directors = new ArrayList<String>();
@@ -865,6 +877,9 @@ public class ESMSDatalayerGroup3 {
    			query += "WHERE Status='Registration Open' ";
    			query += modifier;
    			PreparedStatement stmt = conn.prepareCall(query);
+   			for (int i = 0; i < likes.length; i++) {
+				stmt.setString(i + 1, likes[i]);
+	        }
    			rs = stmt.executeQuery();
 
    			while(rs.next()) {
@@ -960,7 +975,7 @@ public class ESMSDatalayerGroup3 {
 		}//catch
 	}//gameSchedule
 
-	public void gameScheduleTeam(String teamName) {//flag - coming up blank
+	public void gameScheduleTeam(String teamName) {
 			//Every game scheduled with the time, team, and opposing team
 			System.out.println("\n--- "+teamName+"'s Game Schedule ---");
 			try {
@@ -987,7 +1002,7 @@ public class ESMSDatalayerGroup3 {
 	public void recentGamesTD() {
 		   try {
 				String query = "SELECT Tournament_ID, TournamentName FROM Tournaments ";
-				query += "WHERE Director_ID=?;";
+				query += "WHERE Director_ID=? AND ORDER BY Match_Date DESC LIMIT 1;";
 				PreparedStatement stmt = conn.prepareCall(query);
 				stmt.setInt(1,roleID);
 				rs = stmt.executeQuery();
@@ -1004,7 +1019,7 @@ public class ESMSDatalayerGroup3 {
 						query = "SELECT Match_ID ";
 						query += "FROM matches JOIN MatchResults USING(Match_ID) ";
 						query += "WHERE MatchResults.Tournament_ID=? ";
-						query += "AND status='Completed' LIMIT 1;";
+						query += "AND matches.status='Completed' LIMIT 1;";
 						PreparedStatement stmt3 = conn.prepareCall(query);
 						stmt3.setInt(1,tournament_id);
 						ResultSet rs3 = stmt3.executeQuery();
@@ -1186,6 +1201,26 @@ public class ESMSDatalayerGroup3 {
 		}//catch
 	}//teamRoster
 
+	public String winRate(String teamName) {
+		//gets a teams win percentage
+		String percentage = "Unknown";
+		try {
+			String query = "{CALL GetTeamWinRate(?)}";
+			CallableStatement stmt = conn.prepareCall(query);
+			stmt.setString(1,teamName);
+
+			stmt.execute();
+			rs = stmt.getResultSet();
+
+			if(rs.next()) {
+				percentage = Objects.toString(rs.getBigDecimal(1),"Unknown")+"%";
+			}//if
+		} catch(SQLException e) {
+			e.printStackTrace();
+		}//catch
+		return percentage;
+	}//winRate
+
 	//
 	//~~~~~~~~~~~~~~~~~~~~ actions ~~~~~~~~~~~~~~~~~~~~
 	//
@@ -1286,7 +1321,6 @@ public class ESMSDatalayerGroup3 {
 	}//createtournament
 
 	public void addMatch(Integer TournamentID, String homeTeam, String awayTeam, Integer game, String date) {
-		//flag - finish
 		//adds a match to a given tournament
 		try {
 			String query = "INSERT INTO Matches (HomeTeamName, AwayTeamName, Game_ID, Tournament_ID, Match_Date, Status) ";
@@ -1475,9 +1509,7 @@ public class ESMSDatalayerGroup3 {
 	public void selectTeamToAddMatch(Integer TournamentID, String tournamentName) {
 		//select a team in a given tournament to add a match to
 		System.out.println("\n--- Teams Registered For"+tournamentName+" ---");
-		//flag - have them select two teams(from a pre-provided list), if they try to select two of the same stop them
-		//then they select a game and a date(idk how to format that nice)
-		//the date cannot be in the past or before the date the tournament starts
+		
 		ArrayList<String> teams = new ArrayList<String>();
 		ArrayList<String> games = new ArrayList<String>();
 		ArrayList<Integer> gameIDs = new ArrayList<Integer>();
