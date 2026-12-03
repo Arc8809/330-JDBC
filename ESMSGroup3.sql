@@ -352,14 +352,15 @@ DROP PROCEDURE IF EXISTS GetTeamWinRate;
 DELIMITER $$
 
 CREATE PROCEDURE GetTeamWinRate(
-	IN Team_Name_IP varchar(100), 
-	OUT TeamWinRate DECIMAL(5,2)
+	IN Team_Name_IP varchar(100)
 )
 
 
 BEGIN 
 	DECLARE TournamentWinTotal INT DEFAULT 0;
 	DECLARE TournamentsPlayedTotal INT DEFAULT 0;
+
+    DECLARE TeamWinRate DECIMAL(5,2);
 	
 	SELECT COUNT(*) INTO TournamentsPlayedTotal FROM Matches
 		WHERE (HomeTeamName = Team_Name_IP) 
