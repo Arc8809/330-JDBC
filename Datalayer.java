@@ -1192,8 +1192,65 @@ public class Datalayer {
 	}//createteam
 
 	public void createTournament() {
-			System.out.println("Process to create a tournament\n");
-	}//createtournament
+		try {
+			//tournament directors create a tournament
+			System.out.println("\n--- Create a Tournament ---");
+			System.out.print("Enter tournament name: ");
+			String tournamentName = GetInput.readLine();
+
+			if (tournamentName.isEmpty()) {
+				System.out.println("Error, must enter tournament name");
+				return;
+			}
+			// Dislpay available games for tournament creation
+			System.out.println("Available games for tournament");
+			ArrayList<Integer> gameIDs = new ArrayList<Integer>();
+			ArrayList<String> games = new ArrayList<String>();
+			String query = "SELECT Game_ID, GameName FROM Games";
+			PreparedStatement stmt = conn.prepareStatement(query);
+			rs = stmt.executeQuery();
+			while(rs.next()) {
+				int gameID = rs.getInt(1);
+				String game = rs.getString(2);
+				gameIDs.add(gameID);
+				games.add(game);
+			}
+			// Display available games
+			for (int i = 0; i < games.size(); i++) {
+				System.out.println("[" + (i + 1) + "] " + games.get(i));
+			}
+			System.out.print("Select game: ");
+			int choice = GetInput.readLineInt();
+			if (choice < 1 || choice > games.size()) {
+				System.out.println("Error, invalid game selected.");
+				return;
+			}
+			int selectedGameID = gameIDs.get(choice - 1);
+			// Request tournament start and end dates
+			System.out.print("Enter start date [YYYY-MM-DD]: ");
+			String start = GetInput.readLine();
+			System.out.print("Enter end date [YYYY-MM-DD]: ");
+			String end = GetInput.readLine();
+			java.sql.Date startDate = java.sql.Date.valueOf(start);
+			java.sql.Date endDate = java.sql.Date.valueOf(end);
+			// Insert tournament
+			query = "INSERT INTO Tournaments" ;
+			query += "(Director_ID, Game_ID, TournamentName, StartDate, EndDate, Status)" ;
+			query += "VALUES (?,?,?,?,?,?)";
+			PreparedStatement insertStmt = conn.prepareStatement(query);
+			insertStmt.setInt(1,roleID);
+			insertStmt.setInt(2,selectedGameID);
+			insertStmt.setString(3,tournamentName);
+			insertStmt.setDate(4,startDate);
+			insertStmt.setDate(5,endDate);
+			insertStmt.setString(6,"Registration Open");
+			insertStmt.executeUpdate();
+			System.out.println("OK! "+tournamentName+" has been created");
+		} catch(SQLException e) {
+			System.out.println("\nError, tournament could not be created");   	
+			e.printStackTrace();
+			}
+	}
 
 	public void addMatch(Integer TournamentID, String homeTeam, String awayTeam, Integer game, String date) {
 		//flag - finish
